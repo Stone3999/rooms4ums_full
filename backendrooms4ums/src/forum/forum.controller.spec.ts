@@ -26,14 +26,25 @@ describe('ForumController post attachments', () => {
   } as Express.Multer.File;
 
   beforeEach(() => {
-    postsService = {
-      findByIdempotencyKey: jest.fn().mockResolvedValue(null),
-      create: jest.fn().mockResolvedValue({ _id: 'post-1' }),
-    };
     storageService = {
       uploadFile: jest.fn().mockResolvedValue(undefined),
       getAttachmentUrl: jest.fn(async (path: string) => `https://signed.test/${path}`),
       deleteFiles: jest.fn().mockResolvedValue(undefined),
+    };
+    postsService = {
+      findByIdempotencyKey: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockImplementation(async (post) => ({
+        toObject: () => ({ _id: 'post-1', ...post }),
+      })),
+      signAttachments: jest.fn(async (post: any) => ({
+        ...post,
+        attachments: await Promise.all(
+          post.attachments.map(async (attachment: any) => ({
+            ...attachment,
+            url: await storageService.getAttachmentUrl!(attachment.path),
+          })),
+        ),
+      })),
     };
     controller = new ForumController(
       postsService as PostsService,
@@ -75,7 +86,7 @@ describe('ForumController post attachments', () => {
   });
 
   it('uploads photos and documents to Storage before creating the post', async () => {
-    await controller.createPost(
+    const result = await controller.createPost(
       { user: { userId: 'user-1', username: 'Tester' } },
       { title: 'Reporte', content: 'Adjunto evidencia', roomId: 'general' },
       [image, document],
@@ -88,11 +99,22 @@ describe('ForumController post attachments', () => {
         title: 'Reporte',
         authorId: 'user-1',
         attachments: [
-          expect.objectContaining({ type: 'image/png', name: 'foto.png' }),
-          expect.objectContaining({ type: 'application/pdf', name: 'reporte.pdf' }),
+          expect.objectContaining({
+            path: expect.stringMatching(/^forum\//),
+            type: 'image/png',
+            name: 'foto.png',
+          }),
+          expect.objectContaining({
+            path: expect.stringMatching(/^forum\//),
+            type: 'application/pdf',
+            name: 'reporte.pdf',
+          }),
         ],
       }),
     );
+    expect(postsService.create?.mock.calls[0][0].attachments[0]).not.toHaveProperty('url');
+    expect(result.attachments[0].url).toMatch(/^https:\/\/signed\.test\/forum\//);
+    expect(storageService.getAttachmentUrl).toHaveBeenCalledTimes(2);
   });
 
   it('does not save a post if any attachment upload fails and cleans prior uploads', async () => {

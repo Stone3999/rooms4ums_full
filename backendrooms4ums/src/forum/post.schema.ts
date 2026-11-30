@@ -3,6 +3,23 @@ import { Document } from 'mongoose';
 
 export type PostDocument = Post & Document;
 
+@Schema({ _id: false })
+export class PostAttachment {
+  @Prop({ type: String })
+  url?: string;
+
+  @Prop({ type: String })
+  path?: string;
+
+  @Prop({ type: String, required: true })
+  type: string;
+
+  @Prop({ type: String, required: true })
+  name: string;
+}
+
+const PostAttachmentSchema = SchemaFactory.createForClass(PostAttachment);
+
 @Schema({ timestamps: true })
 export class Post {
   @Prop({ required: true })
@@ -25,8 +42,8 @@ export class Post {
    * Se guarda para poder regenerar una URL firmada en cada lectura
    * (Práctica 3/10): la URL pública o firmada nunca es la fuente de verdad.
    */
-  @Prop({ type: [{ url: String, path: String, type: String, name: String }] })
-  attachments: { url: string; path?: string; type: string; name: string }[];
+  @Prop({ type: [PostAttachmentSchema], default: [] })
+  attachments: PostAttachment[];
 
   @Prop({ default: 0 })
   viewCount: number;

@@ -22,7 +22,7 @@ export class PostsService {
    * emite en la lectura y caduca. Así un enlace filtrado deja de servir y
    * rotar la firma no exige migrar documentos.
    */
-  private async signAttachments<T extends Record<string, any>>(post: T): Promise<T> {
+  async signAttachments<T extends Record<string, any>>(post: T): Promise<T> {
     const attachments = (post as any)?.attachments;
     if (!Array.isArray(attachments) || attachments.length === 0) return post;
 

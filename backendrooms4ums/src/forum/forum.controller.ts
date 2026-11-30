@@ -111,11 +111,11 @@ export class ForumController {
     @Headers('x-idempotency-key') idempotencyKey?: string,
   ) {
     const { title, content, roomId, tags, status, priority } = body;
-    const attachments: { url: string; path?: string; type: string; name: string }[] = [];
+    const attachments: { url?: string; path?: string; type: string; name: string }[] = [];
     const requestKey = idempotencyKey?.trim() || randomUUID();
 
     const existing = await this.postsService.findByIdempotencyKey(requestKey);
-    if (existing) return existing;
+    if (existing) return this.postsService.signAttachments(existing.toObject());
 
     if (files && files.length > 0) {
       const uploadedPaths: string[] = [];
@@ -132,9 +132,7 @@ export class ForumController {
         try {
           await this.storageService.uploadFile(file.buffer, path, file.mimetype);
           uploadedPaths.push(path);
-          const url = await this.storageService.getAttachmentUrl(path);
           attachments.push({
-            url,
             path,
             type: file.mimetype,
             name: file.originalname,
@@ -155,7 +153,7 @@ export class ForumController {
     }
 
     try {
-      return await this.postsService.create({
+      const post = await this.postsService.create({
         title,
         content,
         roomId,
@@ -167,8 +165,19 @@ export class ForumController {
         priority: priority || 'MEDIA',
         idempotencyKey: requestKey,
       });
-    } catch (dbError: any) {
-      this.logger.error(`Error en BD al crear post: ${dbError.message}`, dbError.stack);
+      return this.postsService.signAttachments(post.toObject());
+    } catch (dbError: unknown) {
+      const errorName = dbError instanceof Error ? dbError.name : 'UnknownError';
+      const validationFields =
+        dbError instanceof Error &&
+        'errors' in dbError &&
+        typeof dbError.errors === 'object' &&
+        dbError.errors !== null
+          ? Object.keys(dbError.errors).join(', ')
+          : '';
+      this.logger.error(
+        `Error al guardar post (tipo=${errorName}${validationFields ? `, campos=${validationFields}` : ''})`,
+      );
       try {
         await this.storageService.deleteFiles(
           attachments.map((attachment) => attachment.path).filter((path): path is string => !!path),
