@@ -32,7 +32,7 @@ export const envValidationSchema = Joi.object({
   FIREBASE_SERVICE_ACCOUNT_PATH: Joi.string().allow('').optional(),
   FIREBASE_SERVICE_ACCOUNT_JSON: Joi.string().allow('').optional(),
 
-  // TURN relay credentials are kept in the backend environment, never in clients.
+  // TURN credentials are configured server-side and served only to authenticated clients.
   TURN_URLS: Joi.string().allow('').optional(),
   TURN_USERNAME: Joi.string().allow('').optional(),
   TURN_CREDENTIAL: Joi.string().allow('').optional(),
