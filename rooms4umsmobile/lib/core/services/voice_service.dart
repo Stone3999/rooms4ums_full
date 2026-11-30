@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import 'package:rooms4ums_mobile/core/services/api_service.dart';
 import 'package:rooms4ums_mobile/core/services/wear_service.dart';
 
 class VoiceParticipant {
@@ -86,6 +87,13 @@ class VoiceService extends ChangeNotifier {
       return;
     }
 
+    final token = await ApiService.getToken();
+    if (token == null || token.isEmpty) {
+      error = 'Inicia sesión para entrar a los chats de voz.';
+      notifyListeners();
+      throw StateError(error!);
+    }
+
     if (_connectCompleter == null || _connectCompleter!.isCompleted) {
       _connectCompleter = Completer<void>();
     }
@@ -94,6 +102,7 @@ class VoiceService extends ChangeNotifier {
         _serverUrl,
         io.OptionBuilder()
             .setTransports(['websocket'])
+            .setAuth({'token': token})
             .disableAutoConnect()
             .build(),
       );

@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -70,11 +70,26 @@ import { AuthService } from '../../core/services/auth.service';
                 <span [class.valid]="checks.upper">● 1 MAYÚSCULA</span>
               </div>
             </div>
+
+            <div class="form-group full-width">
+              <label>CONFIRMAR CONTRASEÑA (*)</label>
+              <input type="password"
+                     name="confirm_password"
+                     [(ngModel)]="confirmPassword"
+                     #confirmPasswordInput="ngModel"
+                     class="win-input"
+                     required
+                     placeholder="********" />
+              <small class="validation-error"
+                     *ngIf="confirmPasswordInput.touched && confirmPassword !== formData.password">
+                LAS CONTRASEÑAS NO COINCIDEN
+              </small>
+            </div>
           </div>
 
           <div class="actions">
             <button type="submit" class="win-button primary" 
-                    [disabled]="!registerForm.valid || !isPasswordSecure()">
+                    [disabled]="!registerForm.valid || !isPasswordSecure() || !passwordsMatch()">
               CREAR CUENTA
             </button>
             <button type="button" class="win-button" (click)="goBack()">VOLVER</button>
@@ -123,6 +138,7 @@ export class RegisterComponent {
     birth_date: '',
     country: ''
   };
+  confirmPassword = '';
 
   isPasswordVisible = false;
 
@@ -147,10 +163,17 @@ export class RegisterComponent {
     return this.checks.length && this.checks.symbol && this.checks.upper;
   }
 
+  passwordsMatch(): boolean {
+    return this.confirmPassword.length > 0 &&
+      this.confirmPassword === this.formData.password;
+  }
+
   async onSubmit() {
+    if (!this.isPasswordSecure() || !this.passwordsMatch()) return;
     try {
       this.ns.show('PROCESANDO REGISTRO...', 'info');
-      await this.authService.register(this.formData);
+      const { username, email, password, birth_date, country } = this.formData;
+      await this.authService.register({ username, email, password, birth_date, country });
       this.ns.show('CUENTA CREADA EXITOSAMENTE', 'success');
       
       setTimeout(() => {

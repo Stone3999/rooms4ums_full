@@ -21,6 +21,7 @@ export const routes: Routes = [
     },
     {
         path: 'chats-voz',
+        canActivate: [authGuard],
         loadComponent: () => import('./pages/voice-view/voice-view.component').then(m => m.VoiceViewComponent)
     },
     { 

@@ -67,13 +67,17 @@ export class VoiceService {
       console.log('[VOICE] Connecting to:', backendUrl);
       this.socket = io(backendUrl, {
         transports: ['websocket'],
-        upgrade: false
+        upgrade: false,
+        auth: { token: localStorage.getItem('token') }
       });
       this.setupSocketListeners();
     }
   }
   private setupSocketListeners() {
     this.socket.on('connect', () => console.log('[VOICE] Socket connected:', this.socket.id));
+    this.socket.on('connect_error', error =>
+      console.error('[VOICE] Socket connection rejected:', error.message)
+    );
 
     this.socket.on('user-joined', (user: { id: string; username: string }) => {
       this.addUserToList(user.id, user.username);
@@ -488,7 +492,7 @@ export class VoiceService {
       this.isSharingScreen = false;
       this._localScreenStream.next(null);
       console.error('Error sharing screen:', err);
-      return false;
+      throw err;
     }
   }
 

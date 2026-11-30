@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await ApiService.login(
         identifier: _identifierController.text.trim(),
-        password: _passwordController.text.trim(),
+        password: _passwordController.text,
       );
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(

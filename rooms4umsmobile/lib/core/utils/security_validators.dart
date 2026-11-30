@@ -8,7 +8,7 @@ class SecurityValidators {
 
   static const int minPasswordLength = 8;
   static const int maxPasswordLength = 64;
-  static const int maxIdentifierLength = 64;
+  static const int maxIdentifierLength = 100;
   static const int minUsernameLength = 3;
   static const int maxUsernameLength = 32;
   static const int maxEmailLength = 100;
@@ -53,6 +53,17 @@ class SecurityValidators {
     }
     if (value.length > maxPasswordLength) {
       return 'Máximo $maxPasswordLength caracteres';
+    }
+    return null;
+  }
+
+  static String? validateRegistrationPassword(String? value) {
+    final basicError = validatePassword(value);
+    if (basicError != null) return basicError;
+    if (value!.length < 12) return 'Mínimo 12 caracteres';
+    if (!RegExp(r'[A-Z]').hasMatch(value)) return 'Agrega al menos una mayúscula';
+    if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(value)) {
+      return 'Agrega al menos un símbolo';
     }
     return null;
   }

@@ -32,6 +32,14 @@ void main() {
       expect(SecurityValidators.validatePassword('claveSegura1'), isNull);
     });
 
+    test('registro exige contraseña igual de segura que la web', () {
+      expect(SecurityValidators.validateRegistrationPassword('Clave123!'), isNotNull);
+      expect(SecurityValidators.validateRegistrationPassword('clavesegura123!'), isNotNull);
+      expect(SecurityValidators.validateRegistrationPassword('ClaveSegura123'), isNotNull);
+      expect(SecurityValidators.validateRegistrationPassword('ClaveSegura123!'), isNull);
+      expect(SecurityValidators.validatePassword('claveSegura1'), isNull);
+    });
+
     test('rechaza correos mal formados o mensajes vacíos', () {
       expect(SecurityValidators.validateEmail('sin-arroba'), isNotNull);
       expect(SecurityValidators.validateEmail('valido@uteq.edu.mx'), isNull);

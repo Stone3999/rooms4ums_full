@@ -4,11 +4,13 @@ import {
   SubscribeMessage,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   ConnectedSocket,
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Logger, Inject } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import Redis from 'ioredis';
 
 @WebSocketGateway({
@@ -16,13 +18,38 @@ import Redis from 'ioredis';
     origin: '*',
   },
 })
-export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class VoiceGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
   private logger: Logger = new Logger('VoiceGateway');
 
-  constructor(@Inject('REDIS_CLIENT') private readonly redis: Redis) {}
+  constructor(
+    @Inject('REDIS_CLIENT') private readonly redis: Redis,
+    private readonly jwtService: JwtService,
+  ) {}
+
+  afterInit(server: Server) {
+    server.use((client, next) => {
+      const token = client.handshake.auth?.token;
+      if (typeof token !== 'string' || token.length === 0) {
+        next(new Error('UNAUTHORIZED'));
+        return;
+      }
+
+      this.jwtService.verifyAsync(token)
+        .then((payload: { sub?: string; username?: string }) => {
+          if (!payload.sub || !payload.username) {
+            next(new Error('UNAUTHORIZED'));
+            return;
+          }
+          client.data.userId = payload.sub;
+          client.data.username = payload.username;
+          next();
+        })
+        .catch(() => next(new Error('UNAUTHORIZED')));
+    });
+  }
 
   handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
@@ -98,7 +125,8 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() data: { category: string; topic: string; username: string },
   ) {
-    let { category, topic, username } = data;
+    let { category, topic } = data;
+    const username = client.data.username || 'Usuario';
     
     // Limpieza de topic: Max 30 chars y sin saltos de línea
     topic = (topic || '').replace(/[\r\n]+/gm, ' ').trim().substring(0, 30);
@@ -162,7 +190,8 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
       }
     }
 
-    client.data.username = username;
+    const authenticatedUsername = client.data.username || username || 'Usuario';
+    client.data.username = authenticatedUsername;
     client.data.roomId = roomId;
     
     client.join(roomId);
@@ -174,7 +203,7 @@ export class VoiceGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     client.to(roomId).emit('user-joined', {
       id: client.id,
-      username: username,
+      username: authenticatedUsername,
     });
 
     const clients = this.server.sockets.adapter.rooms.get(roomId);

@@ -31,14 +31,33 @@ export class AuthController {
 
   @Post('register')
   async register(@Body() body: any) {
-    const { username, email, password, birth_date, country } = body;
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = body.password;
+    const { birth_date, country } = body;
     if (!username || !email || !password || !birth_date || !country) {
       throw new BadRequestException('Faltan campos obligatorios');
+    }
+    if (username.length > 32 || email.length > 100) {
+      throw new BadRequestException('El usuario o correo supera la longitud permitida');
+    }
+    if (
+      typeof password !== 'string' ||
+      password.length < 12 ||
+      password.length > 64 ||
+      !/[A-Z]/.test(password) ||
+      !/[!@#$%^&*(),.?":{}|<>]/.test(password)
+    ) {
+      throw new BadRequestException(
+        'La contraseña debe tener 12-64 caracteres, una mayúscula y un símbolo',
+      );
     }
 
     try {
       const existingUsers = await this.sql`
-        SELECT id FROM users WHERE email = ${email} OR username = ${username}
+        SELECT id FROM users
+        WHERE LOWER(TRIM(email)) = ${email}
+           OR LOWER(TRIM(username)) = ${username.toLowerCase()}
       `;
       if (existingUsers.length > 0) {
         throw new ConflictException('El nombre de usuario o correo ya están registrados');
@@ -46,8 +65,8 @@ export class AuthController {
 
       const hashedPassword = await bcrypt.hash(password, 10);
       const newUser = await this.sql`
-        INSERT INTO users (username, email, password, birth_date, country, status)
-        VALUES (${username}, ${email}, ${hashedPassword}, ${birth_date}, ${country}, 'OFFLINE')
+        INSERT INTO users (username, email, password, birth_date, country, status, role_id)
+        VALUES (${username}, ${email}, ${hashedPassword}, ${birth_date}, ${country}, 'OFFLINE', 2)
         RETURNING id, username, email
       `;
 
@@ -60,6 +79,8 @@ export class AuthController {
 
   @Post('check-user')
   async checkUser(@Body('identifier') identifier: string) {
+    const normalizedIdentifier = this.normalizeIdentifier(identifier);
+    if (!normalizedIdentifier) throw new BadRequestException('Escribe tu usuario o correo');
     const users = await this.sql`
       SELECT users.id, email, username, 
              COALESCE(creds.has_biometrics, false) as has_biometrics
@@ -69,7 +90,8 @@ export class AuthController {
         FROM user_credentials 
         GROUP BY user_id
       ) creds ON users.id = creds.user_id
-      WHERE email = ${identifier} OR username = ${identifier}
+      WHERE LOWER(TRIM(email)) = ${normalizedIdentifier}
+         OR LOWER(TRIM(username)) = ${normalizedIdentifier}
       LIMIT 1
     `;
     if (users.length === 0) throw new BadRequestException('User not found');
@@ -78,10 +100,15 @@ export class AuthController {
 
   @Post('login-password')
   async loginPassword(@Body() body: any) {
-    const { identifier, password } = body;
+    const identifier = this.normalizeIdentifier(body.identifier);
+    const password = body.password;
+    if (!identifier || typeof password !== 'string' || password.length === 0) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
     const users = await this.sql`
       SELECT id, email, username, password FROM users 
-      WHERE email = ${identifier} OR username = ${identifier}
+      WHERE LOWER(TRIM(email)) = ${identifier}
+         OR LOWER(TRIM(username)) = ${identifier}
       LIMIT 1
     `;
 
@@ -203,7 +230,12 @@ export class AuthController {
 
   @Post('generate-authentication-options')
   async generateAuthOptions(@Body('identifier') identifier: string, @Request() req: any) {
-    const users = await this.sql`SELECT id FROM users WHERE email = ${identifier} OR username = ${identifier}`;
+    const normalizedIdentifier = this.normalizeIdentifier(identifier);
+    const users = await this.sql`
+      SELECT id FROM users
+      WHERE LOWER(TRIM(email)) = ${normalizedIdentifier}
+         OR LOWER(TRIM(username)) = ${normalizedIdentifier}
+    `;
     if (users.length === 0) throw new BadRequestException('User not found');
     const userCredentials = await this.sql`SELECT credential_id FROM user_credentials WHERE user_id = ${users[0].id}`;
 
@@ -224,8 +256,13 @@ export class AuthController {
 
   @Post('verify-authentication')
   async verifyAuth(@Body() body: any, @Request() req: any) {
-    const { identifier, authenticationResponse, expectedChallenge } = body;
-    const users = await this.sql`SELECT id, email, username FROM users WHERE email = ${identifier} OR username = ${identifier}`;
+    const { authenticationResponse, expectedChallenge } = body;
+    const normalizedIdentifier = this.normalizeIdentifier(body.identifier);
+    const users = await this.sql`
+      SELECT id, email, username FROM users
+      WHERE LOWER(TRIM(email)) = ${normalizedIdentifier}
+         OR LOWER(TRIM(username)) = ${normalizedIdentifier}
+    `;
     if (users.length === 0) throw new BadRequestException('User not found');
     const user = users[0];
 
@@ -265,5 +302,9 @@ export class AuthController {
       return { verified: true, token, user: { id: user.id, username: user.username, email: user.email } };
     }
     return { verified: false };
+  }
+
+  private normalizeIdentifier(identifier: unknown): string {
+    return typeof identifier === 'string' ? identifier.trim().toLowerCase() : '';
   }
 }

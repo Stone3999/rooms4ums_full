@@ -94,12 +94,10 @@ export class AuthService {
   }
 
   async register(userData: any) {
-    // ... (rest of the code)
-    console.log('[AUTH_SERVICE] Intentando registro:', userData);
     try {
       const response = await firstValueFrom(
         this.http.post(`${this.apiUrl}/register`, userData).pipe(
-          tap(res => console.log('[AUTH_SERVICE] Respuesta exitosa:', res)),
+          tap(() => console.log('[AUTH_SERVICE] Registro exitoso')),
           catchError(err => {
             console.error('[AUTH_SERVICE] Error en la petición HTTP:', err);
             throw err;

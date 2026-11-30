@@ -19,11 +19,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _birthDateController = TextEditingController();
-  final _countryController = TextEditingController(text: 'México');
 
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
+  String _country = 'MX';
   String? _errorMessage;
 
   @override
@@ -31,8 +33,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _birthDateController.dispose();
-    _countryController.dispose();
     super.dispose();
   }
 
@@ -60,7 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     final username = _usernameController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
 
     try {
       await ApiService.register(
@@ -68,7 +70,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: password,
         birthDate: _birthDateController.text.trim(),
-        country: _countryController.text.trim(),
+        country: _country,
       );
 
       // El registro no devuelve token, así que iniciamos sesión automáticamente.
@@ -90,7 +92,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String? _validateEmail(String? value) => SecurityValidators.validateEmail(value);
 
-  String? _validatePassword(String? value) => SecurityValidators.validatePassword(value);
+  String? _validatePassword(String? value) => SecurityValidators.validateRegistrationPassword(value);
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +141,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
           validator: _validatePassword,
         ),
         TextFormField(
+          controller: _confirmPasswordController,
+          obscureText: _obscureConfirmPassword,
+          textInputAction: TextInputAction.next,
+          maxLength: SecurityValidators.maxPasswordLength,
+          decoration: InputDecoration(
+            labelText: 'CONFIRMAR CONTRASEÑA',
+            counterText: '',
+            suffixIcon: IconButton(
+              icon: Icon(_obscureConfirmPassword ? Icons.visibility : Icons.visibility_off, size: 18),
+              color: AppColors.textSecondary,
+              onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+            ),
+          ),
+          validator: (value) => value != _passwordController.text
+              ? 'Las contraseñas no coinciden'
+              : null,
+        ),
+        TextFormField(
           controller: _birthDateController,
           readOnly: true,
           onTap: _pickBirthDate,
@@ -149,12 +169,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
           validator: (value) =>
               (value == null || value.trim().isEmpty) ? 'Selecciona tu fecha de nacimiento' : null,
         ),
-        TextFormField(
-          controller: _countryController,
-          textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(labelText: 'PAÍS'),
-          validator: (value) =>
-              (value == null || value.trim().isEmpty) ? 'Escribe tu país' : null,
+        DropdownButtonFormField<String>(
+          initialValue: _country,
+          decoration: const InputDecoration(labelText: 'PAÍS DE ORIGEN'),
+          items: const [
+            DropdownMenuItem(value: 'MX', child: Text('MÉXICO')),
+            DropdownMenuItem(value: 'US', child: Text('ESTADOS UNIDOS')),
+            DropdownMenuItem(value: 'ES', child: Text('ESPAÑA')),
+            DropdownMenuItem(value: 'CO', child: Text('COLOMBIA')),
+            DropdownMenuItem(value: 'AR', child: Text('ARGENTINA')),
+            DropdownMenuItem(value: 'CL', child: Text('CHILE')),
+            DropdownMenuItem(value: 'OTHER', child: Text('OTRO')),
+          ],
+          onChanged: (value) {
+            if (value != null) setState(() => _country = value);
+          },
+          validator: (value) => value == null ? 'Selecciona tu país de origen' : null,
         ),
       ],
       footer: const Text(
