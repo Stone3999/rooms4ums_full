@@ -42,12 +42,13 @@ export class VoiceService {
   private _channels = new BehaviorSubject<any[]>([]);
   channels$ = this._channels.asObservable();
 
-  private iceServers = {
+  private iceServers: RTCConfiguration = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
     ]
   };
+  private readonly backendUrl = 'https://rooms4ums.onrender.com';
 
   private _messages = new BehaviorSubject<any[]>([]);
   messages$ = this._messages.asObservable();
@@ -62,7 +63,7 @@ export class VoiceService {
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
       // Forzamos el uso del backend en Render
-      const backendUrl = 'https://rooms4ums.onrender.com';
+      const backendUrl = this.backendUrl;
 
       console.log('[VOICE] Connecting to:', backendUrl);
       this.socket = io(backendUrl, {
@@ -156,6 +157,7 @@ export class VoiceService {
     if (!isPlatformBrowser(this.platformId)) return false;
 
     try {
+      await this.loadIceServers();
       this.microphoneAvailable = true;
       try {
         this.localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -199,6 +201,30 @@ export class VoiceService {
       this.microphoneAvailable = true;
       console.error('[VOICE] Error joining room:', error);
       throw error;
+    }
+  }
+
+  private async loadIceServers() {
+    const token = localStorage.getItem('token');
+    if (!token) throw new Error('Inicia sesión para entrar al chat de voz.');
+
+    const response = await fetch(`${this.backendUrl}/api/voice/ice-servers`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!response.ok) {
+      throw new Error(`No se pudo cargar TURN (HTTP ${response.status}).`);
+    }
+
+    const config = await response.json() as {
+      iceServers?: RTCIceServer[];
+      turnConfigured?: boolean;
+    };
+    if (!Array.isArray(config.iceServers) || config.iceServers.length === 0) {
+      throw new Error('El backend devolvió una configuración ICE inválida.');
+    }
+    this.iceServers = { iceServers: config.iceServers };
+    if (!config.turnConfigured) {
+      console.warn('[VOICE] TURN no configurado; algunas redes pueden bloquear ICE.');
     }
   }
 

@@ -53,7 +53,7 @@ class VoiceService extends ChangeNotifier {
   static final VoiceService instance = VoiceService._();
 
   static const String _serverUrl = 'https://rooms4ums.onrender.com';
-  static const Map<String, dynamic> _rtcConfiguration = {
+  Map<String, dynamic> _rtcConfiguration = {
     'iceServers': [
       {'urls': 'stun:stun.l.google.com:19302'},
       {'urls': 'stun:stun1.l.google.com:19302'},
@@ -92,6 +92,22 @@ class VoiceService extends ChangeNotifier {
       error = 'Inicia sesión para entrar a los chats de voz.';
       notifyListeners();
       throw StateError(error!);
+    }
+
+    try {
+      final config = await ApiService.getVoiceIceServers();
+      _rtcConfiguration = {
+        'iceServers': config['iceServers'],
+      };
+      if (config['turnConfigured'] != true) {
+        debugPrint(
+          '[VOICE] TURN no configurado; algunas redes pueden bloquear ICE.',
+        );
+      }
+    } catch (cause) {
+      error = 'No se pudo cargar la configuración del servidor de voz.';
+      notifyListeners();
+      rethrow;
     }
 
     if (_connectCompleter == null || _connectCompleter!.isCompleted) {

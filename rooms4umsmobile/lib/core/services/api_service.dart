@@ -255,6 +255,45 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> getVoiceIceServers({
+    http.Client? client,
+  }) async {
+    final token = await getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Inicia sesión para obtener la configuración de voz.');
+    }
+
+    final httpClient = client ?? http.Client();
+    try {
+      return await _guard(() async {
+        final response = await httpClient.get(
+          _uri('/voice/ice-servers'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Accept': 'application/json',
+          },
+        ).timeout(_timeout);
+
+        if (response.statusCode != 200) {
+          throw Exception(
+            SecurityValidators.sanitizeAuthError(
+              response.statusCode,
+              _parseError(response),
+            ),
+          );
+        }
+
+        final data = jsonDecode(response.body);
+        if (data is! Map<String, dynamic> || data['iceServers'] is! List) {
+          throw Exception('El servidor devolvió una configuración ICE inválida.');
+        }
+        return data;
+      }, 'No se pudo cargar la configuración de voz.');
+    } finally {
+      if (client == null) httpClient.close();
+    }
+  }
+
   /// Obtiene el perfil del usuario autenticado (UID, rol, username).
   static Future<Map<String, dynamic>> getProfile({http.Client? client}) async {
     final token = await getToken();
