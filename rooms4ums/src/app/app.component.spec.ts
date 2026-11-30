@@ -32,9 +32,9 @@ describe('AppComponent', () => {
     expect(app.isSidebarOpen).toBeFalse();
   });
 
-  it('muestra el armazón por defecto (ruta raíz)', () => {
+  it('oculta el armazón en la ruta raíz (landing)', () => {
     const app = TestBed.createComponent(AppComponent).componentInstance;
-    expect(app.showShell()).toBeTrue();
+    expect(app.showShell()).toBeFalse();
     expect(app.isHomeRoute()).toBeFalse();
   });
 });
