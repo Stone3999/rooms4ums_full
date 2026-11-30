@@ -79,5 +79,9 @@
             </intent-filter>
         </service>
 
+        <receiver
+            android:name=".WearCallActionReceiver"
+            android:exported="false" />
+
     </application>
 </manifest>

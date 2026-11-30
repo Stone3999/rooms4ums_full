@@ -11,8 +11,23 @@ class WearDataLayerListener : WearableListenerService() {
         when (messageEvent.path) {
             PATH_LINK -> linkPhoneAccount(messageEvent.data.toString(Charsets.UTF_8))
             PATH_POST_CREATED -> showNewPost(messageEvent.data.toString(Charsets.UTF_8))
+            PATH_CALL_STATE -> updateCallState(messageEvent.data.toString(Charsets.UTF_8))
             else -> Log.i(TAG, "Ruta de mensaje ignorada: ${messageEvent.path}")
         }
+    }
+
+    private fun updateCallState(raw: String) {
+        val payload = try {
+            JSONObject(raw)
+        } catch (error: JSONException) {
+            Log.e(TAG, "Estado de llamada inválido", error)
+            return
+        }
+        WearCallState.update(
+            this,
+            payload.optBoolean("active"),
+            payload.optBoolean("muted"),
+        )
     }
 
     private fun linkPhoneAccount(raw: String) {
@@ -57,5 +72,6 @@ class WearDataLayerListener : WearableListenerService() {
         private const val TAG = "Rooms4umsDataLayer"
         const val PATH_LINK = "/rooms4ums/link"
         const val PATH_POST_CREATED = "/rooms4ums/post-created"
+        const val PATH_CALL_STATE = "/rooms4ums/call-state"
     }
 }

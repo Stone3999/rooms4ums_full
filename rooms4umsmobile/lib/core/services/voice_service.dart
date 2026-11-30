@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_background/flutter_background.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import 'package:rooms4ums_mobile/core/services/wear_service.dart';
 
 class VoiceParticipant {
   final String id;
@@ -39,7 +40,14 @@ class VoiceParticipant {
 }
 
 class VoiceService extends ChangeNotifier {
-  VoiceService._();
+  VoiceService._() {
+    WearService.commands.listen(
+      _handleWearCommand,
+      onError: (Object cause) {
+        debugPrint('[WEAR] Error al recibir un control del reloj: $cause');
+      },
+    );
+  }
 
   static final VoiceService instance = VoiceService._();
 
@@ -284,6 +292,7 @@ class VoiceService extends ChangeNotifier {
         await Helper.setSpeakerphoneOnButPreferBluetooth();
       }
       isMuted = microphoneUnavailable;
+      _syncWearCallState();
       if (microphoneUnavailable) {
         error = 'MICRÓFONO NO DISPONIBLE; TE UNISTE EN MODO SOLO ESCUCHA.';
         _socket?.emit('toggle-mute', {'roomId': roomId, 'isMuted': true});
@@ -646,6 +655,7 @@ class VoiceService extends ChangeNotifier {
         }
         _socket?.emit('toggle-mute', {'roomId': roomId, 'isMuted': false});
         error = null;
+        _syncWearCallState();
         notifyListeners();
         return;
       } on PlatformException {
@@ -662,7 +672,30 @@ class VoiceService extends ChangeNotifier {
       track.enabled = !isMuted;
     }
     _socket?.emit('toggle-mute', {'roomId': roomId, 'isMuted': isMuted});
+    _syncWearCallState();
     notifyListeners();
+  }
+
+  void _handleWearCommand(Map<String, dynamic> command) {
+    if (activeRoomId == null) return;
+    switch (command['action']) {
+      case 'toggleMute':
+        toggleMute().catchError((Object cause) {
+          error = 'No se pudo cambiar el micrófono desde el reloj.';
+          notifyListeners();
+        });
+      case 'endCall':
+        leaveRoom().catchError((Object cause) {
+          error = 'No se pudo terminar la llamada desde el reloj.';
+          notifyListeners();
+        });
+    }
+  }
+
+  void _syncWearCallState() {
+    unawaited(
+      WearService.updateCallState(active: activeRoomId != null, muted: isMuted),
+    );
   }
 
   Future<void> toggleScreenShare() async {
@@ -810,6 +843,8 @@ class VoiceService extends ChangeNotifier {
     final roomId = activeRoomId;
     if (roomId != null) _socket?.emit('leave-room');
     activeRoomId = null;
+    isMuted = false;
+    _syncWearCallState();
     if (isSharingScreen && roomId != null) {
       await _stopScreenShare(roomId);
     }
@@ -824,7 +859,6 @@ class VoiceService extends ChangeNotifier {
     await _disposeLocalMedia();
     participants.clear();
     messages.clear();
-    isMuted = false;
     microphoneUnavailable = false;
     await _disableAndroidScreenCapture();
     if (defaultTargetPlatform == TargetPlatform.android) {

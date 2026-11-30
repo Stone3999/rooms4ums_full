@@ -5,24 +5,46 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.content.SharedPreferences
+import android.view.View
+import android.widget.Button
 import android.widget.TextView
 import androidx.core.app.ActivityCompat
 
 class MainActivity : Activity() {
     private lateinit var notificationHistory: TextView
+    private lateinit var callControls: View
+    private lateinit var callStatus: TextView
+    private lateinit var muteCallButton: Button
+    private lateinit var endCallButton: Button
+    private lateinit var notificationHistoryContainer: View
 
     private val notificationPrefsListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == WearPostNotifier.KEY_POSTS) updateNotificationHistory()
+            when (key) {
+                WearPostNotifier.KEY_POSTS -> updateNotificationHistory()
+                WearCallState.KEY_ACTIVE, WearCallState.KEY_MUTED -> updateCallControls()
+            }
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         notificationHistory = findViewById(R.id.notification_history)
+        callControls = findViewById(R.id.call_controls)
+        callStatus = findViewById(R.id.call_status)
+        muteCallButton = findViewById(R.id.mute_call_button)
+        endCallButton = findViewById(R.id.end_call_button)
+        notificationHistoryContainer = findViewById(R.id.notification_history_container)
+        muteCallButton.setOnClickListener {
+            WearCallControl.send(this, "toggleMute")
+        }
+        endCallButton.setOnClickListener {
+            WearCallControl.send(this, "endCall")
+        }
         requestNotificationPermission()
         recordPostFromIntent(intent)
         updateNotificationHistory()
+        updateCallControls()
     }
 
     override fun onResume() {
@@ -31,12 +53,21 @@ class MainActivity : Activity() {
             WearPostNotifier.PREFERENCES,
             MODE_PRIVATE,
         ).registerOnSharedPreferenceChangeListener(notificationPrefsListener)
+        getSharedPreferences(
+            WearCallState.PREFERENCES,
+            MODE_PRIVATE,
+        ).registerOnSharedPreferenceChangeListener(notificationPrefsListener)
         updateNotificationHistory()
+        updateCallControls()
     }
 
     override fun onPause() {
         getSharedPreferences(
             WearPostNotifier.PREFERENCES,
+            MODE_PRIVATE,
+        ).unregisterOnSharedPreferenceChangeListener(notificationPrefsListener)
+        getSharedPreferences(
+            WearCallState.PREFERENCES,
             MODE_PRIVATE,
         ).unregisterOnSharedPreferenceChangeListener(notificationPrefsListener)
         super.onPause()
@@ -47,6 +78,7 @@ class MainActivity : Activity() {
         setIntent(intent)
         recordPostFromIntent(intent)
         updateNotificationHistory()
+        updateCallControls()
     }
 
     private fun recordPostFromIntent(intent: Intent?) {
@@ -63,6 +95,15 @@ class MainActivity : Activity() {
 
     private fun updateNotificationHistory() {
         notificationHistory.text = WearPostNotifier.history(this)
+    }
+
+    private fun updateCallControls() {
+        val active = WearCallState.isActive(this)
+        val muted = WearCallState.isMuted(this)
+        callControls.visibility = if (active) View.VISIBLE else View.GONE
+        notificationHistoryContainer.visibility = if (active) View.GONE else View.VISIBLE
+        callStatus.text = if (muted) "LLAMADA ACTIVA · SILENCIADO" else "LLAMADA ACTIVA"
+        muteCallButton.text = if (muted) "ACTIVAR MIC" else "SILENCIAR"
     }
 
     private fun requestNotificationPermission() {
