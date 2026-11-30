@@ -12,9 +12,28 @@ import { CommentsService } from './comments.service';
 import { StorageService } from '../storage/storage.service';
 import { CreateCommentDto, CreatePostDto, UpdatePostDto } from './dto/forum.dto';
 
+const ATTACHMENT_MIME_TYPES: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  txt: 'text/plain',
+};
+
+export function isAllowedAttachment(
+  file: Pick<Express.Multer.File, 'originalname' | 'mimetype'>,
+): boolean {
+  const extension = file.originalname.split('.').pop()?.toLowerCase() ?? '';
+  return ATTACHMENT_MIME_TYPES[extension] === file.mimetype;
+}
+
 @Controller('forum')
 export class ForumController {
   private readonly logger = new Logger(ForumController.name);
+  private readonly maxAttachmentBytes = 3 * 1024 * 1024;
 
   constructor(
     private readonly postsService: PostsService,
@@ -70,7 +89,21 @@ export class ForumController {
 
   @UseGuards(AuthGuard('jwt'))
   @Post('posts')
-  @UseInterceptors(FilesInterceptor('files', 5))
+  @UseInterceptors(FilesInterceptor('files', 5, {
+    limits: { fileSize: 3 * 1024 * 1024 },
+    fileFilter: (_request, file, callback) => {
+      if (!isAllowedAttachment(file)) {
+        callback(
+          new BadRequestException(
+            'Formato no permitido. Usa JPG, PNG, WebP, PDF, DOC, DOCX o TXT.',
+          ),
+          false,
+        );
+        return;
+      }
+      callback(null, true);
+    },
+  }))
   async createPost(
     @Request() req: any,
     @Body() body: CreatePostDto,
@@ -79,18 +112,26 @@ export class ForumController {
   ) {
     const { title, content, roomId, tags, status, priority } = body;
     const attachments: { url: string; path?: string; type: string; name: string }[] = [];
-    let uploadError: string | null = null;
     const requestKey = idempotencyKey?.trim() || randomUUID();
 
     const existing = await this.postsService.findByIdempotencyKey(requestKey);
     if (existing) return existing;
 
     if (files && files.length > 0) {
+      const uploadedPaths: string[] = [];
       for (const file of files) {
+        if (file.size <= 0) {
+          throw new BadRequestException('No se pueden adjuntar archivos vacíos.');
+        }
+        if (file.size > this.maxAttachmentBytes) {
+          throw new BadRequestException('Cada archivo debe pesar máximo 3 MB.');
+        }
+
+        const safeName = file.originalname.replace(/[^\w.\-]+/g, '_');
+        const path = `forum/${randomUUID()}-${safeName}`;
         try {
-          const safeName = file.originalname.replace(/[^\w.\-]+/g, '_');
-          const path = `forum/${Date.now()}-${safeName}`;
           await this.storageService.uploadFile(file.buffer, path, file.mimetype);
+          uploadedPaths.push(path);
           const url = await this.storageService.getAttachmentUrl(path);
           attachments.push({
             url,
@@ -99,17 +140,17 @@ export class ForumController {
             name: file.originalname,
           });
         } catch (storageError: any) {
-          if (!uploadError) uploadError = storageError.message;
-          this.logger.error(`Error subiendo archivo ${file.originalname}: ${storageError.message}`);
+          const errorMessage = storageError?.message ?? String(storageError);
+          this.logger.error(`Error subiendo archivo ${file.originalname}: ${errorMessage}`);
+          try {
+            await this.storageService.deleteFiles(uploadedPaths);
+          } catch (cleanupError: any) {
+            this.logger.error(`No se pudieron limpiar adjuntos tras fallar Storage: ${cleanupError.message}`);
+          }
+          throw new BadRequestException(
+            `No se pudo subir ${file.originalname}. ${errorMessage}`,
+          );
         }
-      }
-
-      // Si el usuario adjuntó archivos y NINGUNO se pudo subir, guardar el
-      // post sin imágenes solo confunde. Se devuelve el motivo real.
-      if (attachments.length === 0) {
-        throw new BadRequestException(
-          `No se pudo subir ningún archivo. ${uploadError ?? 'Revisa la configuración de Storage.'}`,
-        );
       }
     }
 
@@ -135,6 +176,7 @@ export class ForumController {
       } catch (cleanupError: any) {
         this.logger.error(`No se pudieron limpiar adjuntos tras fallar la BD: ${cleanupError.message}`);
       }
+
       throw new InternalServerErrorException('Error al guardar el post en la base de datos');
     }
   }
