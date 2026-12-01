@@ -488,7 +488,8 @@ bullets([
 
 h2("6.3 Tercer parcial: Wear OS, PWA y entrega final")
 bullets([
-    "Aplicación Wear OS en Kotlin: servicio de telemetría con acelerómetro y giroscopio, Data Layer, avisos y deep links.",
+    "Aplicación Wear OS en Kotlin: servicio de telemetría con acelerómetro y giroscopio, Data Layer, chat real, avisos y deep links.",
+    "Llamadas de voz en el móvil con WebRTC y servidores TURN, con controles de silenciar y colgar desde el reloj.",
     "Web Angular convertida en PWA instalable, con manifiesto, íconos y service worker.",
     "Endurecimiento de seguridad: URLs firmadas con caducidad, propiedad de posts, DTOs sin campos extra y bitácora.",
     "Pruebas automatizadas y CI en GitHub Actions para móvil, reloj, backend y web.",
@@ -515,7 +516,7 @@ table([
     ["10. Seguridad y acceso", "JWT, guards, propiedad, DTOs y URLs firmadas.", "5 controles con prueba automatizada; 5 verificados por configuración."],
     ["11. White Box", "Análisis estático, cobertura y auditoría de métodos críticos.", "Ejecutado; cobertura global 24.7 %."],
     ["12. Optimización y resiliencia", "Backoff, idempotencia, proyecciones y TTL.", "Implementado; medición de carga pendiente."],
-    ["13 y 14. Automatización y CI", "33 pruebas Flutter, 19 backend, 11 web y 2 del reloj; 4 jobs en GitHub Actions.", "Configurado; primera corrida remota pendiente."],
+    ["13 y 14. Automatización y CI", "34 pruebas Flutter, 29 backend, 12 web y 2 del reloj; 4 jobs en GitHub Actions.", "Configurado; primera corrida remota pendiente."],
 ], widths=[1.3, 3.3, 2.0])
 
 h2("7.1 Práctica 1: Software de dispositivo y sistemas embebidos (Wear OS)")
@@ -646,7 +647,7 @@ table([
 ], widths=[2.0, 4.6])
 p("Se probaron entradas vacías y de solo espacios, longitudes en los límites y fuera de ellos, correo "
   "mal formado, ocultamiento de la contraseña, mensajes en pantalla y respuestas 401/500. La suite "
-  "Flutter tiene 33 pruebas y todas pasan; flutter analyze no reporta incidencias.")
+  "Flutter tiene 34 pruebas y todas pasan; flutter analyze no reporta incidencias.")
 p("**Preguntas:**")
 steps([
     "¿Por qué no deben registrarse contraseñas en Logcat? Porque el registro lo puede leer cualquiera con acceso al dispositivo por depuración, otras herramientas o un reporte de errores; una contraseña escrita ahí queda expuesta fuera de la app.",
@@ -660,7 +661,8 @@ p("La práctica pide una app de mensajería entre dos dispositivos. ROOMS4UMS la
   "real teléfono ↔ reloj: WearableScreen muestra los dos dispositivos, permite escribir un mensaje, lo "
   "envía por la Data Layer (/rooms4ums/chat), guarda emisor y hora, cuenta los envíos por dispositivo y "
   "permite limpiar el historial. En el reloj, WearDataLayerListener recibe el mensaje y lo muestra con "
-  "una notificación local.")
+  "una notificación local. El mismo enlace se amplió a llamadas: desde el reloj se puede silenciar o "
+  "colgar, y el estado de la llamada regresa al reloj por /rooms4ums/call-state.")
 table([
     ["Caso", "Qué se comprueba", "Estado"],
     ["TC-01", "Se muestran los nombres de los dos dispositivos conectados.", "Implementado"],
@@ -694,7 +696,7 @@ note("La matriz con cuatro cuentas reales y reasignación en un entorno activo a
 
 h2("7.8 Práctica 8: Pruebas de caja negra")
 p("Se definieron 12 requisitos verificables y se comprobaron por entradas y salidas, sin mirar el "
-  "código. La evidencia viene de las 33 pruebas Flutter, las 19 del backend y las 11 de la web. "
+  "código. La evidencia viene de las 34 pruebas Flutter, las 29 del backend y las 12 de la web. "
   "Cuando un caso depende de un dispositivo o de una cuenta real, se marca como parcial o pendiente.")
 table([
     ["ID", "Requisito", "Criterio de aceptación", "Resultado", "Evidencia"],
@@ -765,7 +767,7 @@ table([
     ["SEG-10", "Operar sin JWT", "401 en rutas protegidas; las salas y posts públicos se leen sin sesión.", "Implementado (guard)"],
 ], widths=[0.7, 2.1, 2.6, 1.2])
 p("Resultado: 5 controles con prueba automatizada y 5 verificados por la configuración de guards y "
-  "DTOs. La suite del backend queda en 19 de 19. Además, los adjuntos ya no se guardan con URL "
+  "DTOs. La suite del backend queda en 29 de 29. Además, los adjuntos ya no se guardan con URL "
   "permanente: el post guarda path y el servicio genera una URL firmada de una hora en cada lectura.")
 p("**Preguntas:**")
 steps([
@@ -799,10 +801,11 @@ bullets([
     "El parser de deep links devolvía null para rooms4ums://post/<id> porque “post” llega en el host; se corrigió y quedó una prueba de regresión.",
     "La app enviaba los posts como JSON y el backend esperaba archivos en files; se agregó la rama multipart y pruebas de contrato.",
     "Los adjuntos se servían con URL pública permanente; se cambió a path + URL firmada de una hora.",
-    "Cinco specs del backend seguían con el andamiaje viejo y fallaban; se reescribieron y hoy son 19 de 19.",
-    "Los specs de Angular no tenían HttpClient ni Router; se corrigieron y hoy son 11 de 11.",
+    "La subida de fotos y documentos se restauró con validación de MIME, limpieza de archivos si falla la base y pruebas nuevas de forum.controller.spec; post.schema.spec cubre el casteo de adjuntos.",
+    "Cinco specs del backend seguían con el andamiaje viejo y fallaban; se reescribieron y hoy son 29 de 29.",
+    "Los specs de Angular no tenían HttpClient ni Router; se corrigieron y hoy son 12 de 12.",
 ])
-evidence("Evidencia P11-1.", "Salida de flutter analyze (sin incidencias), npm test (19/19), ng test (11/11) y gradlew test. Captura pendiente del reporte de cobertura en el navegador.")
+evidence("Evidencia P11-1.", "Salida de flutter analyze (sin incidencias), npm test (29/29), ng test (12/12) y gradlew test. Captura pendiente del reporte de cobertura en el navegador.")
 
 h2("7.12 Práctica 12: Optimización, estrés y resiliencia")
 p("Las optimizaciones aplicadas atacan los tres cuellos de botella del foro: escrituras duplicadas, "
@@ -844,10 +847,10 @@ p("Las pruebas se ejecutan solas en GitHub Actions en cada push y pull request. 
   "cuatro jobs independientes, uno por proyecto:")
 table([
     ["Job", "Qué ejecuta", "Resultado local"],
-    ["flutter_mobile", "flutter pub get, flutter analyze, flutter test --coverage", "33/33; analyze sin incidencias"],
+    ["flutter_mobile", "flutter pub get, flutter analyze, flutter test --coverage", "34/34; analyze sin incidencias"],
     ["wearos_app", "chmod +x gradlew, ./gradlew test lint", "2/2; build y lint correctos"],
-    ["backend_api", "npm ci, npm run build, npm test", "19/19; build correcto"],
-    ["web_pwa", "npm ci, npm run build, ng test --watch=false --browsers=ChromeHeadless", "11/11; build y PWA correctos"],
+    ["backend_api", "npm ci, npm run build, npm test", "29/29; build correcto"],
+    ["web_pwa", "npm ci, npm run build, ng test --watch=false --browsers=ChromeHeadless", "12/12; build y PWA correctos"],
 ], widths=[1.4, 3.9, 1.4])
 p("La matriz AUT-01 a AUT-08 queda cubierta así: entrada válida, vacía, fuera de rango, salida "
   "esperada y excepción en validadores (AUT-01 a AUT-05); integración cliente-API con códigos HTTP y "
@@ -909,7 +912,7 @@ table([
     ["Prueba", "Resultado"],
     ["Build de producción (npm run build)", "Correcto; emite ngsw-worker.js, ngsw.json, manifest.webmanifest e íconos."],
     ["Manifiesto y configuración", "name, start_url, display, colores e íconos presentes; ngsw.json generado."],
-    ["Pruebas automatizadas del sitio", "11 de 11 aprobadas (componente raíz, sidebar y armazón)."],
+    ["Pruebas automatizadas del sitio", "12 de 12 aprobadas (componente raíz, sidebar, armazón, salas, home, voz y páginas de administración y términos)."],
     ["Service worker en navegador", "Registro configurado; falta captura de la pestaña Application con la caché activa."],
     ["Instalación desde Vercel", "Pendiente de comprobar el botón “Instalar app” en el despliegue."],
 ], widths=[2.4, 4.2])
@@ -945,9 +948,9 @@ p("Pendientes conocidos: el token se guarda en SharedPreferences (texto plano) y
 h2("9.2 Pruebas y validación")
 table([
     ["Proyecto", "Pruebas", "Herramienta", "Resultado"],
-    ["App Flutter", "33: validadores, widgets, contrato HTTP, deep links, multipart, idempotencia y persistencia de token", "flutter test y flutter analyze", "33/33; analyze sin incidencias"],
-    ["API NestJS", "19: salas, posts, propiedad, versión, idempotencia, URLs firmadas, admin y voz", "Jest y nest build", "19/19; build correcto"],
-    ["Sitio Angular", "11: componente raíz, sidebar, armazón, servicio de salas y home", "ng test (Karma/ChromeHeadless) y ng build", "11/11; build y PWA correctos"],
+    ["App Flutter", "34: validadores, widgets, contrato HTTP, deep links, multipart, idempotencia y persistencia de token", "flutter test y flutter analyze", "34/34; analyze sin incidencias"],
+    ["API NestJS", "29: salas, posts, propiedad, versión, idempotencia, URLs firmadas, adjuntos, esquema, admin, voz y TURN", "Jest y nest build", "29/29; build correcto"],
+    ["Sitio Angular", "12: componente raíz, sidebar, armazón, servicio de salas, home, voz, administración y términos", "ng test (Karma/ChromeHeadless) y ng build", "12/12; build y PWA correctos"],
     ["App Wear OS", "2: magnitud y umbral de rotación; serialización del mensaje", "gradlew test y lint", "2/2; lint correcto"],
 ], widths=[1.3, 3.0, 1.5, 1.5])
 p("Cobertura de líneas de la app: 519/2098 (24.7 % global). Módulos con mayor cobertura: theme 91.7 %, "
@@ -990,13 +993,13 @@ figure("figura1_arquitectura.png", 6.45)
 caption("Figura 1.", "Arquitectura de ROOMS4UMS: clientes, API única, bases de datos y almacenamiento.")
 table([
     ["Capa", "Tecnología", "Responsabilidad"],
-    ["Presentación móvil", "Flutter 3, Material 3 con tema retro", "Landing, login, registro, salas, feed, post, comentarios, populares y panel del reloj."],
+    ["Presentación móvil", "Flutter 3, Material 3 con tema retro, WebRTC", "Landing, login, registro, salas, feed, post, comentarios, populares, panel del reloj y llamadas de voz."],
     ["Estado móvil", "Servicios estáticos y setState", "ApiService, LocalDatabase y DeepLinkService; la sesión y la caché se comparten entre pantallas."],
     ["Comunicación", "http + ApiService", "Agrega el JWT, normaliza errores, reintenta con backoff y envía la llave de idempotencia."],
     ["Persistencia local", "SQLite (sqflite) y SharedPreferences", "Salas y posts con TTL; el token como valor simple."],
     ["Cliente web", "Angular 19, standalone, signals y service worker", "Foro completo, administración, chat de voz e instalación como PWA."],
     ["Wearable", "Kotlin, Wear OS, Data Layer", "Telemetría de sensores, avisos, chat y deep links."],
-    ["API", "NestJS en Render", "Autenticación, foro, salas, búsqueda, administración, push y almacenamiento. Sin estado: cada petición se valida con JWT."],
+    ["API", "NestJS en Render", "Autenticación, foro, salas, búsqueda, administración, push, almacenamiento y voz con TURN. Sin estado: cada petición se valida con JWT."],
     ["Datos", "PostgreSQL, MongoDB y Redis", "Relacional para cuentas y salas; documental para posts; caché y sesiones."],
     ["Archivos", "Supabase Storage", "Adjuntos con URL firmada y caducidad."],
 ], widths=[1.4, 2.1, 3.1])
@@ -1100,7 +1103,7 @@ table([
     ["Idempotencia y versión __v", "Un reintento duplicaba posts y dos ediciones se pisaban.", "Una publicación por intento y 409 ante conflicto."],
     ["PWA en la web", "La rúbrica pide una aplicación tipo PWA.", "Build con service worker, manifiesto e íconos."],
     ["Job web en CI", "La web no se validaba en el pipeline.", "Cuatro jobs: Flutter, Wear, backend y web."],
-    ["Corrección de specs", "Cinco specs del backend y tres de Angular fallaban por andamiaje viejo.", "19/19 y 11/11."],
+    ["Corrección de specs", "Cinco specs del backend y tres de Angular fallaban por andamiaje viejo.", "29/29 y 12/12."],
 ], widths=[2.2, 2.5, 1.9])
 p("Decisiones pospuestas: medir carga y profiling con k6/DevTools en un entorno propio; probar el "
   "enlace BLE con teléfono y reloj físicos; capturar la instalación de la PWA en Vercel; y mover el "
@@ -1111,16 +1114,17 @@ p("Decisiones pospuestas: medir carga y profiling con k6/DevTools en un entorno 
 # ---------------------------------------------------------------------------
 h1("12. Integración con el dispositivo inteligente (reloj Wear OS)")
 p("El smart device complementario es un reloj con Wear OS. La app (proyecto wearos/, Kotlin) funciona "
-  "sola en el reloj, lee los sensores de la muñeca, publica telemetría al teléfono por la Data Layer y "
-  "recibe avisos y deep links. Su lógica sigue la estructura de la Práctica 1: configuración una vez, "
-  "lectura continua y decisiones por umbrales.")
+  "sola en el reloj, lee los sensores de la muñeca, publica telemetría al teléfono por la Data Layer, "
+  "recibe avisos y deep links y controla las llamadas de voz (silenciar y colgar). Su lógica sigue la "
+  "estructura de la Práctica 1: configuración una vez, lectura continua y decisiones por umbrales.")
 
 h2("12.1 Comunicación con el dispositivo inteligente")
 table([
     ["Canal", "De → a", "Qué viaja"],
     ["SensorManager de Android", "Acelerómetro y giroscopio → app", "Lecturas x, y, z; la magnitud se calcula en el servicio."],
     ["Data Layer (DataClient)", "Reloj → teléfono", "Telemetría en /rooms4ums/telemetry con timestamp, aceleración y rotación."],
-    ["Data Layer (MessageClient)", "Teléfono ↔ reloj", "Chat en /rooms4ums/chat, enlaces en /rooms4ums/link, apertura de sala y aviso de post."],
+    ["Data Layer (MessageClient)", "Teléfono ↔ reloj", "Chat en /rooms4ums/chat, enlaces en /rooms4ums/link, apertura de sala, aviso de post y acciones de llamada (silenciar/colgar)."],
+    ["Data Layer (call-state)", "Teléfono → reloj", "Estado de la llamada en /rooms4ums/call-state: activa y silenciada; el reloj muestra u oculta los controles."],
     ["Notificaciones del sistema", "Teléfono → reloj", "Aviso reflejado con título, imagen y vibración; al tocar abre el deep link."],
     ["HTTPS", "Reloj → API", "Consulta de salas o posts cuando el reloj necesita datos del foro."],
 ], widths=[1.9, 1.9, 2.8])
@@ -1151,8 +1155,10 @@ steps([
     "**Sesión:** la vinculación con el teléfono se guarda en SharedPreferences del reloj; no se piden credenciales en el reloj.",
 ])
 p("La conversación del panel móvil usa el mismo canal: el teléfono envía /rooms4ums/chat y el reloj "
-  "responde con Notify; el historial muestra emisor y hora. La lógica de magnitud y serialización está "
-  "en WearLogicTest, que se ejecuta sin necesidad de un reloj.")
+  "responde con Notify; el historial muestra emisor y hora. Sobre ese enlace también viajan las "
+  "acciones de una llamada de voz: el reloj manda silenciar o colgar y el teléfono publica el estado "
+  "en /rooms4ums/call-state. La lógica de magnitud y serialización está en WearLogicTest, que se "
+  "ejecuta sin necesidad de un reloj.")
 
 h2("12.4 Manejo de permisos y compatibilidad")
 bullets([
@@ -1171,6 +1177,7 @@ table([
     ["Compilación y lint (gradlew test lint)", "Correctos después de corregir el lint de watch feature."],
     ["Instalación en el emulador Wear OS 5", "Pendiente de captura; el APK de depuración compila."],
     ["Telemetría con sensores reales", "Pendiente: el emulador no reproduce el movimiento del brazo."],
+    ["Controles de llamada del reloj", "Implementados: silenciar y colgar envían la acción al teléfono y el estado regresa por /rooms4ums/call-state."],
     ["Data Layer con teléfono emparejado", "Pendiente de par físico; la interfaz y la lógica están probadas."],
     ["Deep link desde una notificación", "Implementado; falta captura en el reloj."],
 ], widths=[2.6, 4.0])

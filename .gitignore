@@ -67,3 +67,6 @@ firebase-service-account*.json
 backendrooms4ums/firebase-service-account.json
 backendrooms4ums/.env
 rooms4umsmobile/.env
+
+# Visual Studio
+.vs/
