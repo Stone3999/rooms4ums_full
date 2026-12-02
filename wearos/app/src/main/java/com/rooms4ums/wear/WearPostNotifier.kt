@@ -11,6 +11,8 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
+data class WearPostHistory(val text: String, val hasPosts: Boolean)
+
 object WearPostNotifier {
     private const val TAG = "Rooms4umsPostNotice"
     const val PREFERENCES = "rooms4ums_post_notifications"
@@ -61,25 +63,28 @@ object WearPostNotifier {
         savePost(context, postId, title, body)
     }
 
-    fun history(context: Context): String {
+    fun history(context: Context): WearPostHistory {
         val raw = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getString(KEY_POSTS, "[]")
         val posts = try {
             JSONArray(raw)
         } catch (error: JSONException) {
             Log.e(TAG, "No se pudo leer el historial de publicaciones", error)
-            return "NO SE PUDIERON CARGAR LAS PUBLICACIONES."
+            return WearPostHistory("NO SE PUDIERON CARGAR LAS PUBLICACIONES.", true)
         }
 
-        if (posts.length() == 0) return "AUN NO HAY PUBLICACIONES NUEVAS."
+        if (posts.length() == 0) {
+            return WearPostHistory("AUN NO HAY PUBLICACIONES NUEVAS.", false)
+        }
 
-        return (0 until posts.length()).mapNotNull { index ->
+        val text = (0 until posts.length()).mapNotNull { index ->
             posts.optJSONObject(index)?.let { post ->
                 val title = post.optString("title").ifBlank { "Nueva publicación" }
                 val body = post.optString("body")
                 if (body.isBlank()) title else "$title\n$body"
             }
         }.joinToString("\n\n")
+        return WearPostHistory(text, text.isNotBlank())
     }
 
     private fun savePost(context: Context, postId: String, title: String, body: String) {

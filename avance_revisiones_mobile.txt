@@ -12,6 +12,7 @@
 \usepackage[colorlinks=true, linkcolor=black, urlcolor=blue, citecolor=black]{hyperref}
 \setlength{\parindent}{1cm}
 \setlength{\headheight}{14.5pt}
+\renewcommand{\arraystretch}{1.2}
 
 \titleformat{\section}{\Large\bfseries}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.5em}{}
@@ -22,34 +23,42 @@
 \thispagestyle{empty}
 
 \begin{center}
-    % Asegúrate de tener una imagen llamada logo.png en la carpeta images/
-    \includegraphics[width=0.45\textwidth]{images/logo.png} \\
-    \vspace*{0.8cm}
-    {\LARGE \textbf{Universidad Tecnol\'ogica de Quer\'etaro}} \\
+    {\Large \textbf{Universidad Tecnol\'ogica de Quer\'etaro}}\\
     \vspace{0.3cm}
-    {\Large \textbf{Comprehensive Mobile Development --- 10$^\circ$ Cuatrimestre}} \\
-    \vspace{0.8cm}
-    {\huge \textbf{Plan de Avance de Proyecto por Revisiones}} \\
-    \vspace{0.4cm}
-    {\Large \textbf{Proyecto:} ROOMS4UMS Mobile} \\
-    \vspace{1cm}
-    {\Large \textbf{Alumno:} David Eduardo Quiroz Rivera} \\
-    \vspace{0.4cm}
-    {\Large \textbf{Matr\'icula:} 2023371160} \\
-    \vspace{0.4cm}
-    {\Large \textbf{Docente:} Ing. Manuel Contreras Castillo} \\
-    \vspace{0.4cm}
-    {\Large \textbf{Asignatura:} Comprehensive Mobile Development} \\
-    \vspace{0.8cm}
-    {\large \textbf{Revisi\'on:} Avance Cuatrimestral (1 de 3)} \\
+    {\large \textbf{Comprehensive Mobile Development -- 10.\textsuperscript{o} cuatrimestre}}\\
+    \vspace{1.2cm}
+    {\huge \textbf{FORMATO DE AVANCES}}\\
+    \vspace{0.5cm}
+    {\Large \textbf{Proyecto: ROOMS4UMS Mobile}}\\
+    \vspace{0.2cm}
+    {\large Aplicaci\'on Flutter integrada con backend NestJS y wearable Wear OS}
+\end{center}
+
+\vspace{1cm}
+\begin{center}
+\begin{tabular}{p{4cm}p{9cm}}
+\toprule
+\textbf{Datos acad\'emicos} & \textbf{Informaci\'on}\\
+\midrule
+Alumno & David Eduardo Quiroz Rivera\\
+Matr\'icula & 2023371160\\
+Docente & Ing. Manuel Contreras Castillo\\
+Asignatura & Comprehensive Mobile Development\\
+Entrega & Avance cuatrimestral -- pr\'acticas 1 a 14\\
+Fecha de actualizaci\'on & \today\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vfill
+\begin{center}
+    {\large ROOMS4UMS -- plataforma de foros tem\'aticos y comunicaci\'on m\'ovil}
 \end{center}
 
 \clearpage
-\newpage
-
 \pagestyle{fancy}
 \fancyhead{}
-\fancyhead[L]{ROOMS4UMS Mobile --- David E. Quiroz Rivera (2023371160)}
+\fancyhead[L]{ROOMS4UMS Mobile -- David E. Quiroz Rivera (2023371160)}
 \fancyhead[R]{\thepage}
 \fancyfoot{}
 \renewcommand{\headrulewidth}{0.8pt}
@@ -57,121 +66,234 @@
 \tableofcontents
 \newpage
 
-\section{T\'itulo del Proyecto}
-\textbf{ROOMS4UMS Mobile: Plataforma de Foros Retro Tem\'aticos y Comunicaci\'on en Tiempo Real en Flutter.}
+\section{Identificaci\'on y alcance}
 
-\section{Resumen del Curso Anterior}
-El proyecto ROOMS4UMS surge originalmente en el cuatrimestre anterior como una aplicaci\'on web integral concebida para la interacci\'on colaborativa entre estudiantes y desarrolladores. La arquitectura base consisti\'o en un frontend en Angular (con est\'etica retro visual basada en interfaces de terminal cl\'asicas) y un backend robusto en NestJS desplegado en la nube (Render). 
+ROOMS4UMS Mobile es el cliente m\'ovil de una plataforma de foros tem\'aticos. Este documento adapta el formato de avances de la asignatura a los componentes y funciones del proyecto:
 
-Dicho ecosistema integr\'o una arquitectura h\'ibrida de bases de datos: PostgreSQL para gesti\'on relacional de identidades, perfiles y metadatos de salas; MongoDB para almacenamiento flexible y documental de posts, hilos de discusi\'on y adjuntos multimedia; y Redis para sesiones activas y cach\'e de alto rendimiento. Asimismo, se implementaron flujos de autenticaci\'on segura combinando contrase\~nas cifradas con passkeys WebAuthn y tokens JWT.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Aplicaci\'on m\'ovil:} \texttt{rooms4umsmobile/}, desarrollada con Flutter para Android.
+    \item \textbf{Aplicaci\'on web:} \texttt{rooms4ums/}, desarrollada con Angular.
+    \item \textbf{Backend:} \texttt{backendrooms4ums/}, implementado con NestJS y API REST.
+    \item \textbf{Wearable:} \texttt{wearos/}, aplicaci\'on Android con Kotlin para Wear OS.
+    \item \textbf{Datos:} PostgreSQL/Supabase, MongoDB, Redis y SQLite local.
+\end{itemize}
 
-El desarrollo previo qued\'o desplegado y completamente funcional como plataforma web. No obstante, exist\'ia la necesidad cr\'itica de extender el acceso a un ecosistema m\'ovil nativo que no dependiera de un navegador web, permitiendo a los usuarios interactuar con las salas de discusi\'on (rooms), redactar publicaciones, subir evidencia y recibir retroalimentaci\'on con una experiencia adaptada al hardware y sensores de un smartphone.
+Las pr\'acticas se presentan vinculadas con la arquitectura com\'un del proyecto. El tel\'efono y la web consumen el mismo backend; SQLite se utiliza como cach\'e local y no como reemplazo de los datos compartidos del servidor.
+
+\section{Resumen del proyecto y antecedentes}
+
+ROOMS4UMS se origin\'o como una plataforma web para comunidades y foros retro. El backend NestJS expone los servicios de autenticaci\'on, salas, publicaciones, comentarios, adjuntos y comunicaci\'on en tiempo real. PostgreSQL/Supabase gestiona la informaci\'on relacional, MongoDB almacena publicaciones y comentarios, Redis participa en sesiones y voz, y Supabase Storage administra archivos multimedia.
+
+La aplicaci\'on Flutter integra acceso y registro, listado de salas, feed, detalle de publicaciones, comentarios, publicaciones populares, adjuntos, notificaciones, enlaces profundos, cach\'e offline e interacci\'on con Wear OS. La app del reloj obtiene telemetr\'ia de sensores y puede intercambiar datos y mensajes con el tel\'efono.
+
+La soluci\'on conserva un \'unico origen de datos remoto y concentra en el cliente m\'ovil la experiencia adaptada al tel\'efono: formularios, c\'amara y galer\'ia, notificaciones, almacenamiento local y controles de comunicaci\'on.
 
 \section{Justificaci\'on}
-Limitar una comunidad tecnol\'ogica como ROOMS4UMS \'unicamente a la plataforma web crea una barrera de uso para usuarios que requieren consultar hilos t\'ecnicos, participar en salas tem\'aticas y reportar incidencias sobre la marcha desde sus dispositivos m\'oviles. El uso del navegador m\'ovil representa un antipatr\'on en t\'erminos de experiencia de usuario: genera un consumo excesivo de memoria por capas innecesarias de renderizado, no aprovecha el hardware del dispositivo (sensores, almacenamiento local estructurado sin conexi\'on, c\'amara) y carece de soporte confiable para notificaciones o sincronizaci\'on local.
 
-El desarrollo de la aplicaci\'on m\'ovil nativa con Flutter permite unificar el ecosistema bajo una arquitectura limpia (Data, Domain, Presentation). El smartphone asume el rol de cliente inteligente: consume las APIs REST de NestJS, interact\'ua de manera fluida con las bases de datos de producci\'on y, al mismo tiempo, incorpora mecanismos de tolerancia a fallos mediante almacenamiento local persistente (SQLite), integraci\'on con hardware perif\'erico y gesti\'on eficiente de archivos en red.
+Una plataforma de discusi\'on t\'ecnica requiere acceso desde el tel\'efono para consultar salas, participar en hilos y compartir evidencia visual. La aplicaci\'on m\'ovil evita depender del navegador y aprovecha las capacidades del dispositivo, incluyendo selecci\'on de im\'agenes, captura con c\'amara, notificaciones y almacenamiento estructurado local.
 
-\section{Selecci\'on de Smart Device}
-El dispositivo central seleccionado es un \textbf{smartphone Android} (y opcionalmente iOS v\'ia Flutter), el cual funcionar\'a como el centro de control y cliente interactivo de la comunidad. 
+Flutter permite compartir la API y las reglas de negocio con la aplicaci\'on web sin duplicar la persistencia remota. SQLite mantiene una cach\'e de lectura para salas y publicaciones, mientras el backend sigue siendo la fuente de verdad. La integraci\'on con Wear OS ampl\'ia el sistema mediante sensores, mensajes entre dispositivos y notificaciones.
 
-Adicionalmente se integra un \textbf{smartwatch con Wear OS} como dispositivo perif\'erico inteligente de la comunidad. Esta decisi\'on sustituye al m\'odulo con microcontrolador ESP32 contemplado en la planificaci\'on inicial, y fue adoptada por indicaci\'on del docente, quien autoriz\'o resolver las Pr\'acticas 1 y 2 sobre un wearable. El reloj cumple un rol equivalente y m\'as relevante para este proyecto:|es el punto de contacto inmediato del usuario con la comunidad, y por definici\'on obliga a ejercitar las capacidades de software de dispositivo y de enlace por radio, que son precisamente el objeto de las Pr\'acticas 1 y 2.
+\section{Smart devices y arquitectura}
 
-La comunicaci\'on entre el reloj y la aplicaci\'on m\'vil se establece mediante la \textbf{Data Layer API de Google Play Services}, que viaja sobre Bluetooth Low Energy, y se complementa con \textbf{Firebase Cloud Messaging}, que permite que el backend notifique tanto al tel\'efono como al reloj con un \'unico env\'io. El sistema operativo se encarga de replicar automaticamente las notificaciones recibidas en el tel\'efono hacia el reloj emparejado, incluyendo la imagen de vista previa del post y el enlace profundo que direcciona la navegaci\'on.
+\begin{longtable}{p{3cm}p{11.5cm}}
+\toprule
+\textbf{Componente} & \textbf{Tecnolog\'ia y funci\'on}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Componente} & \textbf{Tecnolog\'ia y funci\'on}\\
+\midrule
+\endhead
+Tel\'efono & Android con Flutter; autenticaci\'on, navegaci\'on, salas, publicaciones, comentarios, adjuntos, notificaciones y SQLite local.\\
+Reloj & Wear OS con Kotlin; aceler\'ometro y giroscopio, servicio en primer plano, telemetr\'ia y notificaci\'on.\\
+Enlace wearable & Google Play Services Wearable Data Layer: DataClient para datos sincronizables y MessageClient para eventos inmediatos.\\
+API & NestJS bajo \texttt{/api}; autenticaci\'on JWT, validaci\'on, autorizaci\'on y l\'ogica de foros.\\
+Datos remotos & PostgreSQL/Supabase, MongoDB, Redis y Supabase Storage.\\
+Datos locales & SQLite para cach\'e de salas y publicaciones; SharedPreferences para el token de sesi\'on.\\
+\bottomrule
+\end{longtable}
 
-\section{Apartado para Preguntas de Temas}
+El flujo general es: aplicaci\'on Flutter y wearable, API NestJS y servicios de datos. El reloj se comunica con el tel\'efono mediante Wearable Data Layer; la sincronizaci\'on de publicaciones y usuarios utiliza el backend compartido.
 
-\subsection{¿Cu\'al es el tipo de almac\'en estructurado que voy a usar y por qu\'e, si columnas y filas, anidados o por vectores?}
-Se utilizar\'a un modelo de \textbf{columnas y filas (almacenamiento estructurado relacional)} mediante SQLite nativo en el dispositivo m\'ovil (a trav\'es del paquete \texttt{sqflite}), complementado con el almacenamiento documental de MongoDB en el servidor.
+\section{Decisiones de dise\~no}
 
-\paragraph{Por qu\'e:}
-\begin{enumerate}[label=\alph*)]
-    \item \textbf{Integridad y consultas deterministas:} Las entidades locales como el usuario activo, credenciales de sesi\'on, borrador de posts y cach\'e de salas requieren un esquema formal con tipos definidos (INTEGER, TEXT, DATETIME) y claves primarias para evitar corrupci\'on de datos y asegurar operaciones at\'omicas (ACID).
-    \item \textbf{Disponibilidad offline:} Al almacenar registros estructurados localmente mediante SQLite, la aplicaci\'on m\'ovil puede renderizar instant\'aneamente el perfil del usuario, el historial de consultas y las salas visitadas sin requerir conectividad de red inmediata.
-    \item \textbf{Descarte de vectores:} El almacenamiento puramente vectorial se descarta debido a que el proyecto est\'a orientado a transacciones operativas (CRUD de posts, comentarios, perfiles y autenticaci\'on) y no a motores de b\'usqueda sem\'antica sobre embeddings masivos en el cliente m\'ovil, lo cual consumir\'ia memoria RAM y procesamiento innecesarios.
-\end{enumerate}
+\subsection{Estado de interfaz}
 
-\subsection{¿Cu\'al va a ser el tipo de archivos que voy a admitir y hasta cu\'anto, y por qu\'e seg\'un la aplicaci\'on, si solo mp3, solo imagen y hasta cu\'anto almacenamiento?}
-La aplicaci\'on admitir\'a estrictamente \textbf{im\'agenes (PNG, JPG, JPEG, WebP)} y \textbf{documentos ligeros de soporte (PDF)} en el apartado de publicaciones e incidencias t\'ecnicas.
+Los formularios y pantallas con interacci\'on mantienen estado local cuando administran campos, carga, selecci\'on o mensajes de error. Los servicios centralizan el acceso al backend, la sesi\'on, las notificaciones, el wearable y la comunicaci\'on de voz. Los componentes de presentaci\'on reciben sus datos y callbacks desde las pantallas.
 
-\paragraph{L\'imites espec\'ificos:}
-\begin{itemize}
-    \item \textbf{Im\'agenes de publicaci\'on y perfiles:} M\'aximo 3 MB por archivo, con compresi\'on autom\'atica a WebP/JPEG antes de la subida.
-    \item \textbf{Documentos t\'ecnicos (PDF):} M\'aximo 5 MB por archivo.
-    \item \textbf{L\'imite de almacenamiento local en dispositivo:} Un tope m\'aximo de 100 MB a 150 MB administrados con pol\'itica de reemplazo FIFO/LRU en la cach\'e de red para evitar la saturaci\'on del almacenamiento del smartphone (\textit{memory bloat}).
+\subsection{Almacenamiento estructurado}
+
+SQLite, mediante \texttt{sqflite}, guarda las tablas \texttt{rooms\_cache} y \texttt{posts\_cache}, con claves, \'indices y marcas de obtenci\'on. La cach\'e de publicaciones vence a los 15 minutos y la de salas a las 6 horas. Ante una lectura sin conexi\'on se utiliza la cach\'e disponible y se indica el estado offline.
+
+El token JWT se conserva en SharedPreferences, separado de las tablas de contenido. Esta separaci\'on no equivale por s\'i misma a cifrado de credenciales. La cach\'e LRU de im\'agenes es independiente de las tablas SQLite.
+
+\subsection{Archivos y l\'imites}
+
+\begin{center}
+\begin{tabular}{p{5cm}p{9cm}}
+\toprule
+\textbf{Regla m\'ovil} & \textbf{L\'imite}\\
+\midrule
+Formatos de imagen & JPG/JPEG, PNG y WebP.\\
+Tama\~no por imagen & 3 MB como m\'aximo.\\
+Adjuntos por publicaci\'on & 5 im\'agenes como m\'aximo.\\
+Selecci\'on & Galer\'ia para elegir im\'agenes y c\'amara para tomar una fotograf\'ia.\\
+Cach\'e de im\'agenes & LRU en memoria con capacidad limitada.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La aplicaci\'on valida formato, tama\~no y cantidad antes de enviar archivos mediante \texttt{multipart/form-data} con el campo \texttt{files}. En iOS se declara el uso de la c\'amara para mostrar el motivo del permiso correspondiente.
+
+\section{Avance por revisiones}
+
+\begin{longtable}{p{2.8cm}p{4.3cm}p{7.4cm}}
+\toprule
+\textbf{Revisi\'on} & \textbf{Enfoque} & \textbf{Avance del proyecto}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Revisi\'on} & \textbf{Enfoque} & \textbf{Avance del proyecto}\\
+\midrule
+\endhead
+1 -- Base m\'ovil & Flutter, autenticaci\'on, API, navegaci\'on, salas y publicaciones. & Cliente conectado al backend compartido; SQLite, sesiones, feed y enlaces profundos integrados.\\
+2 -- Integraci\'on y seguridad & Wear OS, comunicaci\'on entre dispositivos, validaciones, roles y adjuntos. & Servicios del wearable, formularios seguros, control de permisos y env\'io multipart incorporados.\\
+3 -- Calidad y entrega & Resiliencia, pruebas, optimizaci\'on y validaci\'on continua. & Cach\'e, reintentos, idempotencia, pruebas automatizadas y workflow de CI integrados.\\
+\bottomrule
+\end{longtable}
+
+\section{Pr\'acticas 1 a 14 aplicadas al proyecto}
+
+\subsection{Pr\'actica 1. Software de dispositivo y sistemas embebidos}
+
+\textbf{Aplicaci\'on:} \texttt{TelemetryService} obtiene lecturas del aceler\'ometro y giroscopio en Wear OS, calcula magnitud y movimiento, e incorpora marca de tiempo y nivel de bater\'ia. Un servicio Android en primer plano mantiene la actividad; el muestreo a 1 Hz reduce el consumo.
+
+\textbf{Componentes:} \texttt{TelemetryService.kt}, \texttt{MainActivity.kt}.
+
+La entrega corresponde a software de dispositivo que se ejecuta en el hardware del reloj; no se presenta como firmware reemplazado o escrito para el fabricante.
+
+\subsection{Pr\'actica 2. Sensor y comunicaci\'on entre dispositivos (IoT)}
+
+\textbf{Aplicaci\'on:} la telemetr\'ia del reloj se comunica con el tel\'efono mediante Google Wearable Data Layer. DataClient sincroniza datos y MessageClient transmite eventos. Flutter consume las funciones nativas por medio de un MethodChannel.
+
+\textbf{Componentes:} \texttt{WearDataLayerListener.kt}, \texttt{MainActivity.kt}, \texttt{wear\_service.dart}.
+
+La soluci\'on integra sensores f\'isicos del wearable con un cliente m\'ovil y un enlace administrado por Google Play Services.
+
+\subsection{Pr\'actica 3. URL preasignada, API REST y deep links}
+
+\textbf{Aplicaci\'on:} ApiService consume los endpoints REST del backend. DeepLinkService crea e interpreta rutas estables para inicio, populares, salas y publicaciones: \texttt{rooms4ums://home}, \texttt{rooms4ums://popular}, \texttt{rooms4ums://room/slug} y \texttt{rooms4ums://post/id}. Las notificaciones pueden dirigir al usuario al destino correspondiente y el detalle de una publicaci\'on permite compartir su enlace.
+
+\textbf{Componentes:} \texttt{api\_service.dart}, \texttt{deep\_link\_service.dart}, \texttt{app\_router.dart}, \texttt{storage.service.ts}.
+
+Las rutas de aplicaci\'on son distintas de las URL de los archivos adjuntos. StorageService puede generar enlaces firmados con expiraci\'on y conserva una alternativa p\'ublica ante un fallo de firma.
+
+\subsection{Pr\'actica 4. Almacenamiento estructurado}
+
+\textbf{Aplicaci\'on:} SQLite almacena cach\'e de salas y publicaciones con claves e \'indices. Los registros de publicaciones vencen a los 15 minutos y los de salas a las 6 horas. La estrategia de lectura consulta primero la red y recurre a la cach\'e local cuando el servicio no est\'a disponible.
+
+\textbf{Componentes:} \texttt{local\_database.dart}, \texttt{image\_cache.dart}, \texttt{api\_service.dart}.
+
+El token permanece en SharedPreferences, separado de la base de datos de contenido. La interfaz diferencia los datos en l\'inea de los datos servidos desde la cach\'e.
+
+\subsection{Pr\'actica 5. C\'odigo seguro en aplicaciones m\'oviles}
+
+\textbf{Aplicaci\'on:} SecurityValidators centraliza reglas para campos obligatorios, entradas compuestas por espacios, correo y l\'imites de longitud. Los campos de contrase\~na se ocultan y los errores de autenticaci\'on se presentan de forma controlada. El backend valida de nuevo la identidad y los permisos.
+
+\textbf{Componentes:} \texttt{security\_validators.dart}, \texttt{login\_screen.dart}, \texttt{register\_screen.dart}, servicios de API y wearable.
+
+La validaci\'on del cliente mejora el uso de formularios, pero no sustituye las comprobaciones del servidor. El flujo normal no registra contrase\~nas ni JWT.
+
+\subsection{Pr\'actica 6. Interacci\'on entre dispositivos}
+
+\textbf{Aplicaci\'on:} WearableScreen y WearService permiten consultar el estado del enlace e intercambiar eventos y mensajes con el reloj mediante MessageClient. El wearable recibe mensajes en su propio m\'odulo Kotlin. En el tel\'efono, la pantalla de voz integra canales Socket.IO, audio WebRTC, controles de micr\'ofono y chat; Android tambi\'en permite compartir pantalla.
+
+\textbf{Componentes:} \texttt{wearable\_screen.dart}, \texttt{wear\_service.dart}, \texttt{voice\_service.dart}, \texttt{voice\_screen.dart}, \texttt{WearDataLayerListener.kt}, \texttt{voice.gateway.ts}.
+
+\subsection{Pr\'actica 7. Roles, atenci\'on de casos y archivos}
+
+\textbf{Aplicaci\'on:} las publicaciones pueden representar incidencias con estado, prioridad y agente asignado. El backend limita la asignaci\'on al rol autorizado. El compositor m\'ovil permite adjuntar im\'agenes desde galer\'ia o tomar una fotograf\'ia con la c\'amara; aplica los l\'imites de tipo, tama\~no y cantidad, y env\'ia el contenido como multipart mediante el campo \texttt{files}.
+
+\textbf{Componentes:} \texttt{forum.controller.ts}, \texttt{posts.service.ts}, \texttt{forum.dto.ts}, \texttt{api\_service.dart}, \texttt{room\_screen.dart}.
+
+\subsection{Pr\'actica 8. Pruebas de caja negra}
+
+\textbf{Aplicaci\'on:} la verificaci\'on se enfoca en el comportamiento observable del sistema: inicio de sesi\'on, validaci\'on de entradas, carga de salas, lectura offline, creaci\'on de publicaciones, adjuntos, enlaces profundos, operaciones no autorizadas y presentaci\'on de errores de API.
+
+\textbf{Criterio:} cada operaci\'on debe producir el resultado esperado o un error visible y controlado, sin mostrar trazas internas ni comunicar un falso \'exito.
+
+\subsection{Pr\'actica 9. Base de datos compartida entre dispositivos}
+
+\textbf{Aplicaci\'on:} la web y la aplicaci\'on m\'ovil leen y modifican datos compartidos mediante el mismo backend NestJS. PostgreSQL/Supabase gestiona datos relacionales, MongoDB publicaciones y comentarios, y Redis sesiones y canales de voz. SQLite conserva solamente la cach\'e local del tel\'efono.
+
+\textbf{Criterio:} las publicaciones y cambios persistidos en el servidor se consultan desde los clientes autorizados; la desconexi\'on no se presenta como una escritura exitosa.
+
+\subsection{Pr\'actica 10. Autenticaci\'on, autorizaci\'on y datos compartidos}
+
+\textbf{Aplicaci\'on:} el JWT identifica al usuario. El servidor obtiene la autor\'ia de la sesi\'on, valida los campos recibidos y aplica permisos por propietario y rol para modificar o eliminar publicaciones. Las actualizaciones con versi\'on esperada permiten detectar conflictos.
+
+\textbf{Componentes:} \texttt{forum.controller.ts}, \texttt{posts.service.ts}, \texttt{forum.dto.ts} y pruebas de servicio del backend.
+
+\subsection{Pr\'actica 11. Pruebas White Box}
+
+\textbf{Aplicaci\'on:} las pruebas internas cubren validadores, enlaces profundos, contratos HTTP, adjuntos, idempotencia, autorizaci\'on y l\'ogica del wearable. El an\'alisis est\'atico y las pruebas automatizadas revisan rutas internas de Flutter, Wear OS y NestJS.
+
+\textbf{Componentes:} \texttt{security\_and\_resilience\_test.dart}, \texttt{widget\_test.dart}, \texttt{WearLogicTest.kt}, \texttt{posts.service.spec.ts}.
+
+\subsection{Pr\'actica 12. Optimizaci\'on, estr\'es y resiliencia}
+
+\textbf{Aplicaci\'on:} ApiService aplica reintentos con backoff exponencial y claves de idempotencia en operaciones compatibles. El backend limita los campos seleccionados en consultas y utiliza consultas lean donde corresponde. La cach\'e local reduce lecturas repetidas y el control de versi\'on protege las actualizaciones concurrentes.
+
+\textbf{Criterio:} los reintentos conservan la clave de idempotencia, los errores de red se notifican y las escrituras no se reportan como exitosas hasta recibir confirmaci\'on del servicio.
+
+\subsection{Pr\'actica 13. Automatizaci\'on de pruebas}
+
+\textbf{Aplicaci\'on:} Flutter utiliza flutter\_test para widgets, validadores, API, adjuntos y resiliencia. Wear OS dispone de pruebas JVM para l\'ogica aislada y NestJS de pruebas Jest para permisos, versionado e idempotencia. Los dobles de red permiten comprobar contratos sin depender de un servicio externo.
+
+\textbf{Verificaci\'on local:} \texttt{flutter analyze} y \texttt{flutter test} completan sin incidencias en la versi\'on verificada del proyecto.
+
+\subsection{Pr\'actica 14. Integraci\'on y validaci\'on continua}
+
+\textbf{Aplicaci\'on:} \texttt{.github/workflows/ci.yml} define ejecuciones para Flutter (dependencias, an\'alisis y pruebas con cobertura), Wear OS (pruebas Gradle y lint) y backend (instalaci\'on, compilaci\'on y Jest) ante cambios de c\'odigo.
+
+\textbf{Criterio:} cada cambio integrado atraviesa las comprobaciones configuradas para conservar la compatibilidad entre m\'ovil, wearable, API y web.
+
+\section{Plan breve de verificaci\'on}
+
+\begin{longtable}{p{3.1cm}p{5.2cm}p{6.2cm}}
+\toprule
+\textbf{Grupo} & \textbf{Comprobaci\'on} & \textbf{Resultado esperado}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Grupo} & \textbf{Comprobaci\'on} & \textbf{Resultado esperado}\\
+\midrule
+\endhead
+Funcional & Acceso, salas, feed, detalle, comentarios y publicaciones. & Navegaci\'on correcta y respuesta consistente con el backend.\\
+Adjuntos & Galer\'ia, c\'amara, formatos, tama\~no y cantidad. & Imagen validada y enviada como multipart con el campo \texttt{files}.\\
+Wearable & Sensores, telemetr\'ia y mensajes entre tel\'efono y reloj. & Eventos recibidos por el dispositivo emparejado.\\
+Datos compartidos & Publicar en un cliente y consultar desde otro. & Cambios confirmados por el backend y visibles en los clientes.\\
+Seguridad & Entradas inv\'alidas, permisos, propietario y sesi\'on. & Solicitudes no autorizadas rechazadas por el servidor.\\
+Resiliencia & Desconexi\'on, reintentos, cach\'e e idempotencia. & Estado offline visible y sin duplicar operaciones.\\
+Calidad & Flutter, Wear OS y backend. & An\'alisis, pruebas, compilaci\'on y lint sin fallos.\\
+\bottomrule
+\end{longtable}
+
+\section{Pendientes y l\'imites conocidos}
+
+El alcance funcional se adapta a las capacidades de cada plataforma y servicio:
+
+\begin{itemize}[leftmargin=*]
+    \item Las funciones Wear OS requieren un reloj compatible, servicios de Google Play y emparejamiento con el tel\'efono.
+    \item La captura y transmisi\'on de pantalla est\'a integrada para Android; en iOS la llamada de voz est\'a disponible, mientras que compartir pantalla requiere una extensi\'on Broadcast Upload nativa.
+    \item La cach\'e SQLite cubre lecturas de salas y publicaciones; las operaciones de escritura se sincronizan con el backend.
+    \item StorageService puede utilizar URL firmadas con expiraci\'on y conserva una alternativa p\'ublica si falla la firma; la privacidad efectiva tambi\'en depende de la configuraci\'on del bucket.
+    \item Los adjuntos m\'oviles admiten im\'agenes JPG/JPEG, PNG y WebP, con un m\'aximo de cinco archivos de hasta 3 MB cada uno.
 \end{itemize}
-
-\paragraph{Por qu\'e:}
-ROOMS4UMS es una plataforma de debate t\'ecnico y soporte sobre salas tem\'aticas. Los adjuntos requeridos son capturas de pantalla de c\'odigo, errores visuales, diagramas de arquitectura y manuales en PDF. Permitir archivos pesados de video o audio sin restricciones provocar\'ia cuellos de botella en la red m\'ovil y saturar\'ia r\'apidamente los planes de datos de los estudiantes.
-
-\section{Divisi\'on de Entregables en 3 Secciones (Revisiones)}
-
-\subsection{Primer Parcial --- Revisi\'on 1: Arquitectura Base, Consumo de URLs y Almacenamiento Estructurado}
-\begin{itemize}
-    \item \textbf{Setup del proyecto m\'ovil en Flutter:} Estructura base modular (Clean Architecture), sistema de temas retro monocrom\'atico / CRT (\texttt{AppTheme}) e implementaci\'on de navegaci\'on reactiva entre vistas.
-    \item \textbf{Consumo de APIs y URLs Preasignadas:} Integraci\'on de \texttt{ApiService} con cliente HTTP robusto, timeouts de seguridad (20s) y consumo estructurado de endpoints REST de salas y foros (\texttt{/api/rooms}, \texttt{/api/forum/rooms/\{roomId\}/posts}).
-    \item \textbf{Almacenamiento Estructurado Local:} Configuraci\'on de base de datos relacional local en SQLite para persistencia de sesiones, preferencias de usuario y cach\'e de salas sin conexi\'on.
-    \item \textbf{Flujo de Autenticaci\'on M\'ovil:} Implementaci\'on de pantallas de Login y Registro conectadas al backend NestJS, validando credenciales y almacenando tokens JWT en almacenamiento seguro (\texttt{SharedPreferences} / SQLite).
-    \item \textbf{Navegaci\'on y Visualizaci\'on de Salas (Feed):} Renderizado de lista de salas tem\'aticas en cuadr\'icula interactiva (\texttt{DoorCard}), transici\'on a la sala (\texttt{RoomScreen}) y carga reactiva de publicaciones.
-\end{itemize}
-
-\subsection{Segundo Parcial --- Revisi\'on 2: Interacci\'on IoT, Hardware y C\'odigo Seguro}
-\begin{itemize}
-    \item \textbf{Conexi\'on con Smart Device / Dispositivo IoT:} Desarrollo del protocolo de comunicaci\'on directa (TCP/IP Sockets o Bluetooth) entre la app m\'ovil y el nodo de hardware externo.
-    \item \textbf{Gesti\'on de Firmware y Telemetr\'ia:} Intercambio de se\~nales de control hacia el hardware perif\'erico para indicar actividad en tiempo real de las salas (notificaci\'on lum\'inica f\'isica o alertas de estado del servidor).
-    \item \textbf{Pr\'acticas de C\'odigo Seguro:} Sanitizaci\'on de entradas, eliminaci\'on absoluta de credenciales o tokens en registros de consola (Logcat), ofuscaci\'on de contrase\~nas en campos de entrada y protecci\'on contra ataques de inyecci\'on o manipulaci\'on de sesi\'on.
-    \item \textbf{Creaci\'on y Publicaci\'on de Posts con Adjuntos:} Despliegue del formulario \texttt{\_PostComposer} para permitir a usuarios autenticados crear hilos t\'ecnicos y subir im\'agenes hacia el servicio de almacenamiento del servidor.
-\end{itemize}
-
-\subsection{Tercer Parcial --- Revisi\'on 3: Optimizaci\'on, Cach\'e Multimedia y Entrega Final}
-\begin{itemize}
-    \item \textbf{Sistema Completo de Comentarios y Respuestas:} Visualizaci\'on del hilo de discusi\'on de cada publicaci\'on (\texttt{PostDetailScreen}), inserci\'on reactiva de comentarios y actualizaci\'on de contadores.
-    \item \textbf{Gesti\'on Avanzada de Cach\'e y Memoria:} Implementaci\'on de un administrador de im\'agenes en disco que imponga la cuota l\'imite de 100 MB con purgado autom\'atico LRU para prevenir fugas de memoria (Profiling con Flutter DevTools).
-    \item \textbf{Tolerancia a Fallos y Modo Offline Integral:} Resiliencia ante ca\'idas de red o suspensi\'on de servicios en la nube, mostrando estados vac\'ios amigables y reintentos autom\'aticos.
-    \item \textbf{Pruebas de Integraci\'on y Generaci\'on de Release APK:} Cobertura de pruebas unitarias y de widgets (\texttt{flutter test}), optimizaci\'on de rendimiento a 60 FPS estables y empaquetado del instalable final.
-\end{itemize}
-
-\section{Secci\'on de Pr\'acticas de Laboratorio Aplicadas al Proyecto}
-Las cuatro pr\'acticas oficiales de la asignatura se integran de manera directa y funcional dentro de la aplicaci\'on m\'ovil ROOMS4UMS:
-
-\begin{enumerate}[label=\textbf{\arabic*.}]
-    \item \textbf{Pr\'actica 1: Software de Dispositivo Embebido (Wear OS)} \\
-    \textbf{Aplicaci\'on al proyecto:} Desarrollo de un m\'odulo nativo en Kotlin para el reloj (\texttt{wearos/}), con \texttt{compileSdk} y \texttt{targetSdk} en API 33. El m\'odulo cumple cuatro requisitos de un entorno embebido:
-    \begin{itemize}
-        \item \textbf{Hardware objetivo real y restringido:} ejecuta sobre el SoC de bajo consumo del reloj, con memoria limitada y sin navegador ni servidor.
-        \item \textbf{Acceso directo a sensores f\'isicos:} lectura del aceler\'ometro y giroscopio mediante \texttt{SensorManager}, publicando magnitud y detecci\'on de giro.
-        \item \textbf{Ejecuci\'on persistente en segundo plano:} un \texttt{Service} en primer plano con \texttt{startForeground()} y \texttt{Wakelock} mantiene la captura de sensores viva con la pantalla apagada, que es la diferencia essential frente a una aplicaci\'on de tel\'efono ordinaria.
-        \item \textbf{Gesti\'on de energ\'ia:} muestreo a 1~Hz en lugar de los 50~Hz nativos, como compromiso expl\'icito entre fidelidad y presupuesto de bater\'ia del dispositivo.
-    \end{itemize}
-    
-    \item \textbf{Pr\'actica 2: Conexi\'on con un Dispositivo IoT} \\
-    \textbf{Aplicaci\'on al proyecto:} Implementaci\'on de un canal bidireccional entre el reloj y la aplicaci\'on m\'vil mediante la \textbf{Data Layer API} (\texttt{play-services-wearable}) sobre \textbf{Bluetooth Low Energy}. Se emplean los dos canales que ofrece la API:
-    \begin{itemize}
-        \item \textbf{Data API} (\texttt{putDataItem}): para la telemetr\'ia de sensores, que debe \emph{quedan} en el dispositivo y sincronizarse autom\'aticamente cuando el otro extremo entra en alcance.
-        \item \textbf{Message API} (\texttt{sendMessage}): para eventos que no se pueden perder, como la apertura de una sala o la creaci\'on de un post.
-    \end{itemize}
-    El enlace se verifica en tiempo de ejecuci\'on consultando \texttt{Wearable.getNodeClient().connectedNodes}, que expone los nodos emparejados y en alcance. El wearable reporta adem\'as el nivel de bater\'ia, dato relevante para un dispositivo con autonomia limitada.
-
-    \item \textbf{Pr\'actica 3: Consumo de una URL Preasignada (Peticiones HTTP y JSON)} \\
-    \textbf{Aplicaci\'on al proyecto:} Se implementan dos mecanismos complementarios.
-    
-    \emph{(a) URLs de direccionamiento,} que asignan a cada ruta de la aplicaci\'on un identificador estable y compartible: \texttt{rooms4ums://room/<slug>}, \texttt{rooms4ums://post/<id>}, \texttt{rooms4ums://popular} y \texttt{rooms4ums://home}. Se declaran en el manifiesto Android mediante un \texttt{intent-filter} con las categor\'ias \texttt{DEFAULT} y \texttt{BROWSABLE}. Estas URLs viajan como \textit{payload} de las notificaciones, de modo que al tocar el aviso---en el tel\'efono o en el reloj--- el sistema abre la pantalla exacta del post. El detalle de cada publicaci\'on incluye adem\'as un bot\'on que genera y copia el enlace, completando el ciclo de compartici\'on.
-    
-    \emph{(b) URLs de recursos,} que la aplicaci\'on consume para descargar y renderizar los adjuntos multimedia de las publicaciones, decodific\'andolos como mapas de bits para las vistas previas. 
-    
-    \paragraph{Nota de auditor\'ia:} se detect\'o que los adjuntos se sirven actualmente mediante \texttt{getPublicUrl()}, lo que produce URLs p\'ublicas y permanentes sin caducidad. La migraci\'on recomendada es \texttt{createSignedUrl()} con expiraci\'on, lo que correcta el defecto de seguridad 
-    
-    \item \textbf{Pr\'actica 4: Almacenamiento Estructurado (SQLite / SQLite DAO)} \\
-    \textbf{Aplicaci\'on al proyecto:} Implementaci\'on de una base de datos local SQLite con esquema declarado e \'indices en \texttt{lib/data/local/local_database.dart}. El esquema comprende las tablas \texttt{rooms\_cache} y \texttt{posts\_cache}, con \'indices compuestos sobre \texttt{(room\_id, created\_at)} para consultas de feed y sobre \texttt{(fetch\_at)} para la purga por vigencia.
-    
-    \paragraph{Control de vigencia:} cada registro almacena su marca de tiempo de obtenci\'on. Las publicaciones expiran a los 15 minutos y las salas a las 6 horas; los registros vencidos se eliminan al arrancar la aplicaci\'on y tras cada escritura. 
-    
-    \paragraph{Estrategia de acceso:} la aplicaci\'on sigue el patr\'on \emph{red primero, cach\'e como respaldo}. Si el backend no responde, se sirve el contenido local y la interfaz lo indica de forma explícita al usuario, de modo que nunca se confunda contenido en vivo con contenido cacheado.
-    
-    \paragraph{Aislamiento de credenciales:} el token de sesi\'on permanece deliberadamente fuera de SQLite, en almacenamiento clave-valor, para no elevar su exposici\'on ante consultas sobre el esquema.
-\end{enumerate}
 
 \section{Conclusi\'on}
-La aplicaci\'on m\'ovil ROOMS4UMS transforma una plataforma concebida inicialmente para la web en un ecosistema m\'ovil completo, eficiente y aut\'onomo. A trav\'es de la implementaci\'on rigurosa de las cuatro pr\'acticas de laboratorio ---firmware, conectividad IoT, consumo de URLs preasignadas y persistencia estructurada local en SQLite--- se garantiza una arquitectura desacoplada, con alta tolerancia a la latencia y fallas de red, y con una experiencia de usuario retro s\'olida y segura.
+
+ROOMS4UMS Mobile integra las catorce pr\'acticas de Comprehensive Mobile Development con funciones concretas del ecosistema: software de dispositivo y sensores Wear OS, comunicaci\'on entre dispositivos, API y deep links, SQLite, seguridad, roles, adjuntos desde galer\'ia y c\'amara, verificaci\'on funcional, pruebas automatizadas, resiliencia y CI. La aplicaci\'on m\'ovil comparte los servicios y datos del proyecto, mientras conserva una experiencia adaptada al tel\'efono y al wearable.
 
 \end{document}

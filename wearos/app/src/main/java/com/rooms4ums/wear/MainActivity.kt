@@ -16,7 +16,9 @@ class MainActivity : Activity() {
     private lateinit var callStatus: TextView
     private lateinit var muteCallButton: Button
     private lateinit var endCallButton: Button
+    private lateinit var notificationHeading: View
     private lateinit var notificationHistoryContainer: View
+    private var hasNotificationHistory = false
 
     private val notificationPrefsListener =
         SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -34,6 +36,7 @@ class MainActivity : Activity() {
         callStatus = findViewById(R.id.call_status)
         muteCallButton = findViewById(R.id.mute_call_button)
         endCallButton = findViewById(R.id.end_call_button)
+        notificationHeading = findViewById(R.id.notification_heading)
         notificationHistoryContainer = findViewById(R.id.notification_history_container)
         muteCallButton.setOnClickListener {
             WearCallControl.send(this, "toggleMute")
@@ -94,14 +97,20 @@ class MainActivity : Activity() {
     }
 
     private fun updateNotificationHistory() {
-        notificationHistory.text = WearPostNotifier.history(this)
+        val history = WearPostNotifier.history(this)
+        notificationHistory.text = history.text
+        hasNotificationHistory = history.hasPosts
+        updateCallControls()
     }
 
     private fun updateCallControls() {
         val active = WearCallState.isActive(this)
         val muted = WearCallState.isMuted(this)
         callControls.visibility = if (active) View.VISIBLE else View.GONE
-        notificationHistoryContainer.visibility = if (active) View.GONE else View.VISIBLE
+        val showNotifications = !active && hasNotificationHistory
+        notificationHeading.visibility = if (showNotifications) View.VISIBLE else View.GONE
+        notificationHistoryContainer.visibility =
+            if (showNotifications) View.VISIBLE else View.GONE
         callStatus.text = if (muted) "LLAMADA ACTIVA · SILENCIADO" else "LLAMADA ACTIVA"
         muteCallButton.text = if (muted) "ACTIVAR MIC" else "SILENCIAR"
     }

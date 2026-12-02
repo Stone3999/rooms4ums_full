@@ -594,6 +594,12 @@ class VoiceService extends ChangeNotifier {
         await peer.setRemoteDescription(
           RTCSessionDescription(signal['sdp']?.toString(), type),
         );
+        for (final transceiver in await peer.getTransceivers()) {
+          final kind = transceiver.receiver.track?.kind;
+          if (kind == 'audio' || kind == 'video') {
+            await transceiver.setDirection(TransceiverDirection.SendRecv);
+          }
+        }
         await _addLocalTracks(peer);
         await _flushCandidates(from, peer);
         final answer = await peer.createAnswer();
@@ -737,7 +743,16 @@ class VoiceService extends ChangeNotifier {
           'En iOS se requiere configurar una extensión Broadcast Upload para compartir pantalla.',
         );
       }
-      await _enableAndroidScreenCapture();
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        // Android 14+ requires capture consent before starting this service.
+        final permissionGranted = await Helper.requestCapturePermission();
+        if (!permissionGranted) {
+          error = 'Se canceló el permiso para compartir la pantalla.';
+          notifyListeners();
+          return;
+        }
+        await _enableAndroidScreenCapture();
+      }
       final stream = await navigator.mediaDevices.getDisplayMedia({
         'video': true,
         'audio': false,
@@ -779,9 +794,12 @@ class VoiceService extends ChangeNotifier {
         error = cause.message.toString();
       } else if (cause is StateError) {
         error = cause.message.toString();
+      } else if (cause is PlatformException) {
+        error = cause.message?.isNotEmpty == true
+            ? 'No se pudo compartir la pantalla: ${cause.message}'
+            : 'No se pudo compartir la pantalla (${cause.code}).';
       } else {
-        error =
-            'No se pudo compartir la pantalla. Revisa el permiso del sistema.';
+        error = 'No se pudo compartir la pantalla: $cause';
       }
       notifyListeners();
       rethrow;

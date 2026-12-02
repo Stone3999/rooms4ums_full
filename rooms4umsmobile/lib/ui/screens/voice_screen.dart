@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooms4ums_mobile/core/services/api_service.dart';
 import 'package:rooms4ums_mobile/core/services/voice_service.dart';
 import 'package:rooms4ums_mobile/core/theme/app_colors.dart';
+import 'package:rooms4ums_mobile/ui/widgets/voice_channel_draft_dialog.dart';
 
 class VoiceScreen extends StatefulWidget {
   const VoiceScreen({super.key});
@@ -15,21 +16,36 @@ class VoiceScreen extends StatefulWidget {
   State<VoiceScreen> createState() => _VoiceScreenState();
 }
 
-class _VoiceScreenState extends State<VoiceScreen> {
+class _VoiceScreenState extends State<VoiceScreen> with WidgetsBindingObserver {
   final VoiceService _voice = VoiceService.instance;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _chatController = ScrollController();
   String _username = 'Usuario';
   bool _loading = true;
+  bool _creatingChannel = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.detached || _voice.activeRoomId == null) {
+      return;
+    }
+    unawaited(
+      _voice.leaveRoom().catchError((Object error) {
+        debugPrint('[VOICE] No se pudo cerrar el canal al salir: $error');
+      }),
+    );
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _messageController.dispose();
     _chatController.dispose();
     if (_voice.activeRoomId != null) unawaited(_voice.leaveRoom());
@@ -69,58 +85,39 @@ class _VoiceScreenState extends State<VoiceScreen> {
   }
 
   Future<void> _createChannel() async {
-    final categoryController = TextEditingController(text: 'general');
-    final topicController = TextEditingController();
-    final channelData = await showDialog<(String, String)>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Crear canal de voz'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: categoryController,
-              maxLength: 64,
-              decoration: const InputDecoration(labelText: 'Sala o categoría'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: topicController,
-              maxLength: 30,
-              decoration: const InputDecoration(labelText: 'Tema'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final category = categoryController.text.trim();
-              final topic = topicController.text.trim();
-              if (category.isEmpty || topic.isEmpty) return;
-              Navigator.pop(dialogContext, (category, topic));
-            },
-            child: const Text('Crear'),
-          ),
-        ],
-      ),
-    );
-    categoryController.dispose();
-    topicController.dispose();
-    if (channelData == null) return;
-
+    if (_creatingChannel) return;
+    setState(() => _creatingChannel = true);
     try {
+      final rooms = await ApiService.getRooms();
+      final selectableRooms = rooms
+          .where((room) => (room['slug']?.toString().trim() ?? '').isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      if (selectableRooms.isEmpty) {
+        _showMessage('No hay salas disponibles para crear un canal.');
+        return;
+      }
+
+      final channelData = await showDialog<(String, String)>(
+        context: context,
+        builder: (_) => VoiceChannelDraftDialog(rooms: selectableRooms),
+      );
+      if (channelData == null || !mounted) return;
+
       final channelId = await _voice.createChannel(
         category: channelData.$1,
         topic: channelData.$2,
         username: _username,
       );
       await _join(channelId);
-    } catch (_) {
-      _showMessage(_voice.error ?? 'No se pudo crear el canal de voz.');
+    } catch (error) {
+      _showMessage(
+        error.toString().contains('salas')
+            ? error.toString().replaceFirst('Exception: ', '')
+            : _voice.error ?? 'No se pudo crear el canal de voz.',
+      );
+    } finally {
+      if (mounted) setState(() => _creatingChannel = false);
     }
   }
 
@@ -188,8 +185,14 @@ class _VoiceScreenState extends State<VoiceScreen> {
           ),
           IconButton(
             tooltip: 'Crear canal',
-            onPressed: _createChannel,
-            icon: const Icon(Icons.add),
+            onPressed: _creatingChannel ? null : _createChannel,
+            icon: _creatingChannel
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add),
           ),
         ],
       ),
@@ -314,7 +317,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
             ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
-              onPressed: _createChannel,
+              onPressed: _creatingChannel ? null : _createChannel,
               icon: const Icon(Icons.add),
               label: const Text('Crear canal'),
             ),
@@ -325,6 +328,10 @@ class _VoiceScreenState extends State<VoiceScreen> {
   }
 
   Widget _buildActiveRoom(String roomId) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final screenShareHeight = (MediaQuery.sizeOf(context).height * 0.27)
+        .clamp(112.0, 184.0)
+        .toDouble();
     final channel = _voice.channels.cast<Map<String, dynamic>?>().firstWhere(
       (item) => item?['id'] == roomId,
       orElse: () => null,
@@ -364,25 +371,33 @@ class _VoiceScreenState extends State<VoiceScreen> {
           child: Column(
             children: [
               if (_voice.error != null)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.bgSecondary,
-                    border: Border.all(color: AppColors.accent, width: 2),
-                    borderRadius: BorderRadius.zero,
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: (MediaQuery.sizeOf(context).height * 0.14)
+                        .clamp(56.0, 88.0)
+                        .toDouble(),
                   ),
-                  child: Text(
-                    _voice.error!,
-                    style: const TextStyle(
-                      color: AppColors.accent,
-                      fontSize: 12,
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.bgSecondary,
+                      border: Border.all(color: AppColors.accent, width: 2),
+                      borderRadius: BorderRadius.zero,
+                    ),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        _voice.error!,
+                        style: const TextStyle(
+                          color: AppColors.accent,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              if (MediaQuery.viewInsetsOf(context).bottom == 0)
-                _buildScreenShares(),
+              if (!keyboardOpen) _buildScreenShares(height: screenShareHeight),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: Container(
@@ -406,7 +421,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
                   children: [_buildChatTab(), _buildParticipantsTab()],
                 ),
               ),
-              _voiceControls(),
+              if (!keyboardOpen) _voiceControls(),
             ],
           ),
         ),
@@ -414,12 +429,17 @@ class _VoiceScreenState extends State<VoiceScreen> {
     );
   }
 
-  Widget _buildScreenShares() {
+  Widget _buildScreenShares({required double height}) {
     final cards = <Widget>[];
     final localStream = _voice.localScreenStream;
     if (_voice.isSharingScreen && localStream != null) {
       cards.add(
-        _screenCard(label: 'Tu pantalla', stream: localStream, isLocal: true),
+        _screenCard(
+          label: 'Tu pantalla',
+          stream: localStream,
+          isLocal: true,
+          height: height,
+        ),
       );
     }
 
@@ -429,12 +449,18 @@ class _VoiceScreenState extends State<VoiceScreen> {
           participant.isSharingScreen ||
           (stream?.getVideoTracks().isNotEmpty ?? false);
       if (!isSharing) continue;
-      cards.add(_screenCard(label: participant.username, stream: stream));
+      cards.add(
+        _screenCard(
+          label: participant.username,
+          stream: stream,
+          height: height,
+        ),
+      );
     }
     if (cards.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
-      height: 184,
+      height: height,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         scrollDirection: Axis.horizontal,
@@ -446,6 +472,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
   Widget _screenCard({
     required String label,
     required MediaStream? stream,
+    required double height,
     bool isLocal = false,
   }) {
     return Container(
@@ -485,7 +512,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
                 ? VoiceStreamPreview(
                     key: ValueKey(stream.id),
                     stream: stream,
-                    height: 130,
+                    height: height - 52,
                   )
                 : Container(
                     width: double.infinity,
@@ -728,9 +755,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
     required VoidCallback onPressed,
     bool isDestructive = false,
   }) {
-    final color = isDestructive
-        ? const Color(0xFFFF5555)
-        : AppColors.accent;
+    final color = isDestructive ? const Color(0xFFFF5555) : AppColors.accent;
     return Material(
       color: isDestructive ? AppColors.bgPanel : AppColors.bgSecondary,
       borderRadius: BorderRadius.zero,
@@ -741,7 +766,9 @@ class _VoiceScreenState extends State<VoiceScreen> {
           height: 58,
           decoration: BoxDecoration(
             border: Border.all(
-              color: isDestructive ? const Color(0xFFFF5555) : AppColors.winBorder,
+              color: isDestructive
+                  ? const Color(0xFFFF5555)
+                  : AppColors.winBorder,
               width: 2,
             ),
           ),

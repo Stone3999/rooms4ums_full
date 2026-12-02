@@ -385,6 +385,12 @@ export class VoiceService {
       this.negotiatingPeers.add(pc);
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(signal));
+        for (const transceiver of pc.getTransceivers()) {
+          const kind = transceiver.receiver.track.kind;
+          if (kind === 'audio' || kind === 'video') {
+            transceiver.direction = 'sendrecv';
+          }
+        }
         await this.flushIceCandidates(from, pc);
 
         const audioTrack = this.localStream?.getAudioTracks()[0];

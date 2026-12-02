@@ -1,7 +1,6 @@
-import 'dart:typed_data';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter/services.dart';
 
 import 'package:rooms4ums_mobile/core/services/api_service.dart';
 import 'package:rooms4ums_mobile/core/services/new_post_watcher.dart';
@@ -42,7 +41,9 @@ class _RoomScreenState extends State<RoomScreen> {
     super.initState();
     _postsFuture = _fetchPosts();
     ApiService.getToken().then((token) {
-      if (mounted) setState(() => _isLoggedIn = token != null && token.isNotEmpty);
+      if (mounted) {
+        setState(() => _isLoggedIn = token != null && token.isNotEmpty);
+      }
     });
   }
 
@@ -63,7 +64,9 @@ class _RoomScreenState extends State<RoomScreen> {
         await LocalDatabase.instance.cachePosts(posts, roomId: _cacheKey);
         // Lo que el usuario está viendo no debe generar push.
         NewPostWatcher.instance.markAsSeen(
-          posts.map((p) => (p['_id'] ?? '').toString()).where((e) => e.isNotEmpty),
+          posts
+              .map((p) => (p['_id'] ?? '').toString())
+              .where((e) => e.isNotEmpty),
         );
       }
 
@@ -127,7 +130,8 @@ class _RoomScreenState extends State<RoomScreen> {
   }
 
   void _openPost(Map<String, dynamic> post) {
-    final postId = (post['_id'] ?? post['id'] ?? post['postId'] ?? '').toString();
+    final postId = (post['_id'] ?? post['id'] ?? post['postId'] ?? '')
+        .toString();
     if (postId.isEmpty) return;
 
     Navigator.push(
@@ -144,7 +148,11 @@ class _RoomScreenState extends State<RoomScreen> {
       appBar: AppBar(
         title: Text(widget.roomName.toUpperCase()),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh), tooltip: 'Actualizar', onPressed: _refresh),
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Actualizar',
+            onPressed: _refresh,
+          ),
         ],
       ),
       floatingActionButton: _isLoggedIn
@@ -156,7 +164,11 @@ class _RoomScreenState extends State<RoomScreen> {
               icon: const Icon(Icons.add, size: 18),
               label: const Text(
                 'NUEVO POST',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11,
+                  letterSpacing: 1,
+                ),
               ),
             )
           : null,
@@ -179,19 +191,25 @@ class _RoomScreenState extends State<RoomScreen> {
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(
-                        child: CircularProgressIndicator(color: AppColors.accent),
+                        child: CircularProgressIndicator(
+                          color: AppColors.accent,
+                        ),
                       );
                     }
 
                     if (snapshot.hasError) {
                       return _FeedMessage(
                         icon: Icons.cloud_off,
-                        message: snapshot.error.toString().replaceFirst('Exception: ', ''),
+                        message: snapshot.error.toString().replaceFirst(
+                          'Exception: ',
+                          '',
+                        ),
                         onRetry: _refresh,
                       );
                     }
 
-                    final posts = snapshot.data ?? const <Map<String, dynamic>>[];
+                    final posts =
+                        snapshot.data ?? const <Map<String, dynamic>>[];
                     if (posts.isEmpty) {
                       return _FeedMessage(
                         icon: Icons.inbox,
@@ -208,7 +226,10 @@ class _RoomScreenState extends State<RoomScreen> {
                       separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final post = posts[index];
-                        return PostCard(post: post, onTap: () => _openPost(post));
+                        return PostCard(
+                          post: post,
+                          onTap: () => _openPost(post),
+                        );
                       },
                     );
                   },
@@ -242,7 +263,9 @@ class _RoomBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: const BoxDecoration(
         color: AppColors.bgSecondary,
-        border: Border(bottom: BorderSide(color: AppColors.winBorder, width: 2)),
+        border: Border(
+          bottom: BorderSide(color: AppColors.winBorder, width: 2),
+        ),
       ),
       child: Row(
         children: [
@@ -257,10 +280,12 @@ class _RoomBanner extends StatelessWidget {
               isOffline
                   ? 'SIN CONEXIÓN · CACHÉ LOCAL'
                   : isLoggedIn
-                      ? 'SESIÓN ACTIVA · PUEDES PUBLICAR'
-                      : 'MODO INVITADO · SOLO LECTURA',
+                  ? 'SESIÓN ACTIVA · PUEDES PUBLICAR'
+                  : 'MODO INVITADO · SOLO LECTURA',
               style: TextStyle(
-                color: isOffline || isLoggedIn ? AppColors.accent : AppColors.textSecondary,
+                color: isOffline || isLoggedIn
+                    ? AppColors.accent
+                    : AppColors.textSecondary,
                 fontSize: 10,
                 letterSpacing: 1,
               ),
@@ -304,7 +329,11 @@ class _FeedMessage extends StatelessWidget {
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.6),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                      height: 1.6,
+                    ),
                   ),
                   if (onRetry != null) ...[
                     const SizedBox(height: 20),
@@ -357,23 +386,38 @@ class _PostComposerState extends State<_PostComposer> {
     return 'image/jpeg';
   }
 
-  /// PRÁCTICA 7: selección y validación de adjuntos antes de enviarlos.
-  Future<void> _pickImages() async {
+  /// Selecciona fotos desde la galería o la cámara y valida los adjuntos.
+  Future<void> _pickImages({required ImageSource source}) async {
     if (_attachments.length >= SecurityValidators.maxAttachments) {
-      setState(() => _error = 'Máximo ${SecurityValidators.maxAttachments} imágenes por publicación.');
+      setState(
+        () => _error =
+            'Máximo ${SecurityValidators.maxAttachments} imágenes por publicación.',
+      );
       return;
     }
 
     try {
-      final files = await _picker.pickMultiImage(imageQuality: 85, maxWidth: 1600);
+      final List<XFile> files;
+      if (source == ImageSource.camera) {
+        final photo = await _picker.pickImage(
+          source: source,
+          imageQuality: 85,
+          maxWidth: 1600,
+        );
+        files = photo == null ? const [] : [photo];
+      } else {
+        files = await _picker.pickMultiImage(imageQuality: 85, maxWidth: 1600);
+      }
       if (files.isEmpty) return;
 
       final selected = <PostAttachment>[];
       String? validationError;
 
       for (final file in files) {
-        if (_attachments.length + selected.length >= SecurityValidators.maxAttachments) {
-          validationError = 'Máximo ${SecurityValidators.maxAttachments} imágenes por publicación.';
+        if (_attachments.length + selected.length >=
+            SecurityValidators.maxAttachments) {
+          validationError =
+              'Máximo ${SecurityValidators.maxAttachments} imágenes por publicación.';
           break;
         }
         final bytes = await file.readAsBytes();
@@ -387,7 +431,9 @@ class _PostComposerState extends State<_PostComposer> {
           validationError = '${file.name}: $error';
           continue;
         }
-        selected.add(PostAttachment(filename: file.name, mimeType: mimeType, bytes: bytes));
+        selected.add(
+          PostAttachment(filename: file.name, mimeType: mimeType, bytes: bytes),
+        );
       }
 
       if (!mounted) return;
@@ -395,9 +441,20 @@ class _PostComposerState extends State<_PostComposer> {
         _attachments.addAll(selected);
         _error = validationError;
       });
-    } catch (_) {
+    } on PlatformException catch (error) {
       if (!mounted) return;
-      setState(() => _error = 'No se pudo abrir la galería del dispositivo.');
+      final place = source == ImageSource.camera ? 'la cámara' : 'la galería';
+      final detail = error.message;
+      setState(
+        () => _error = detail == null || detail.isEmpty
+            ? 'No se pudo abrir $place.'
+            : 'No se pudo abrir $place: $detail',
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(
+        () => _error = 'No se pudo procesar la imagen seleccionada: $error',
+      );
     }
   }
 
@@ -467,7 +524,7 @@ class _PostComposerState extends State<_PostComposer> {
         ),
         child: SafeArea(
           top: false,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -475,7 +532,10 @@ class _PostComposerState extends State<_PostComposer> {
               children: [
                 Row(
                   children: [
-                    Text('NUEVO POST', style: kTitleStyle.copyWith(fontSize: 14)),
+                    Text(
+                      'NUEVO POST',
+                      style: kTitleStyle.copyWith(fontSize: 14),
+                    ),
                     const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.close, size: 18),
@@ -488,7 +548,11 @@ class _PostComposerState extends State<_PostComposer> {
                 if (_error != null) ...[
                   Text(
                     _error!,
-                    style: const TextStyle(color: Color(0xFFFF7777), fontSize: 11, height: 1.4),
+                    style: const TextStyle(
+                      color: Color(0xFFFF7777),
+                      fontSize: 11,
+                      height: 1.4,
+                    ),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -498,7 +562,10 @@ class _PostComposerState extends State<_PostComposer> {
                   maxLength: 120,
                   decoration: const InputDecoration(
                     labelText: 'TÍTULO',
-                    counterStyle: TextStyle(color: AppColors.textSecondary, fontSize: 10),
+                    counterStyle: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 10,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -509,17 +576,32 @@ class _PostComposerState extends State<_PostComposer> {
                   decoration: const InputDecoration(labelText: 'CONTENIDO'),
                 ),
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _isLoading ? null : _pickImages,
+                      onPressed: _isLoading
+                          ? null
+                          : () => _pickImages(source: ImageSource.gallery),
                       icon: const Icon(Icons.image_outlined, size: 16),
-                      label: const Text('ADJUNTAR IMAGEN'),
+                      label: const Text('GALERÍA'),
                     ),
-                    const Spacer(),
+                    OutlinedButton.icon(
+                      onPressed: _isLoading
+                          ? null
+                          : () => _pickImages(source: ImageSource.camera),
+                      icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                      label: const Text('TOMAR FOTO'),
+                    ),
                     Text(
                       '${_attachments.length}/${SecurityValidators.maxAttachments}',
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -532,7 +614,9 @@ class _PostComposerState extends State<_PostComposer> {
                       for (var i = 0; i < _attachments.length; i++)
                         _AttachmentChip(
                           attachment: _attachments[i],
-                          onRemove: _isLoading ? null : () => _removeAttachment(i),
+                          onRemove: _isLoading
+                              ? null
+                              : () => _removeAttachment(i),
                         ),
                     ],
                   ),
@@ -550,7 +634,10 @@ class _PostComposerState extends State<_PostComposer> {
                     icon: isLoadingSafe(_isLoading),
                     label: Text(
                       _isLoading ? 'ENVIANDO...' : 'PUBLICAR',
-                      style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -567,7 +654,10 @@ class _PostComposerState extends State<_PostComposer> {
         ? const SizedBox(
             width: 16,
             height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.black,
+            ),
           )
         : const Icon(Icons.send, size: 16);
   }
@@ -601,7 +691,11 @@ class _AttachmentChip extends StatelessWidget {
               errorBuilder: (_, _, _) => const SizedBox(
                 width: 36,
                 height: 36,
-                child: Icon(Icons.broken_image, size: 18, color: AppColors.textSecondary),
+                child: Icon(
+                  Icons.broken_image,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           ),
@@ -612,7 +706,10 @@ class _AttachmentChip extends StatelessWidget {
               attachment.filename,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 10),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 10,
+              ),
             ),
           ),
           IconButton(
